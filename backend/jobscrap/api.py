@@ -168,6 +168,7 @@ async def search_jobs(
     min_salary_inr: Optional[int] = None,
     posted_after: Optional[str] = None,
     live: bool = Query(False, description="Set true to sweep live ATS endpoints instead of synced DB"),
+    max_companies: int = Query(20, ge=1, le=100, description="Max companies to probe in a single live request"),
     limit: int = Query(25, ge=1, le=100),
 ):
     """Search for matching jobs in the synced store (instant) or live across company portals."""
@@ -187,7 +188,28 @@ async def search_jobs(
     )
 
     if live:
-        jobs = await scraper.search_companies_async(job_filter=flt, limit=limit)
+        if not flt.companies:
+            candidates = catalog.search(industry=industry, ats_type=ats_type, tier=tier)
+            loc_tokens = [l.strip().lower() for l in (location or "").split(",") if l.strip()]
+            candidates.sort(
+                key=lambda c: (
+                    0 if loc_tokens and any(t in (c.hq_location or "").lower() or any(t in tag.lower() for tag in c.tags) for t in loc_tokens) else 1,
+                    c.tier,
+                )
+            )
+            if candidates:
+                flt.companies = [c.id for c in candidates[:max_companies]]
+        sync_res = await scraper.sync_jobs_async(
+            job_filter=flt,
+            concurrency=20,
+            persist=True,
+            limit=limit,
+        )
+        jobs = sync_res.all_matched_jobs
+        if not jobs and not location:
+            # If strict keyword filter matched 0 in this batch, return recent live synced jobs from store
+            rows = store.query_jobs(job_filter=JobFilter(ats_type=ats_type, keywords=flt.keywords), status="live", limit=limit)
+            return {"query": query, "mode": "synced_db", "count": len(rows), "jobs": rows}
         return {"query": query, "mode": "live", "count": len(jobs), "jobs": [j.to_dict() for j in jobs]}
 
     rows = store.query_jobs(job_filter=flt, status="live", limit=limit)

@@ -66,25 +66,33 @@ const fetchFromAtsEngine = async (
     }
     params.set('ats_type', atsType);
     params.set('live', String(live));
+    params.set('max_companies', '20');
     params.set('limit', '25');
     if (postedAfter) params.set('posted_after', postedAfter);
     return params.toString();
   };
 
-  // 1. Try instant synced DB first, or live ATS sweep
+  // 1. Query live ATS endpoints (and synced DB if live returns 0)
+  let backendReachable = false;
   for (const liveMode of [true, false]) {
     try {
       const endpoint = `/search?${buildParams(liveMode)}`;
-      const res = await fetchBackendJson<{ jobs?: any[] } | any[]>(endpoint, liveMode ? 12000 : 4000);
+      const res = await fetchBackendJson<{ jobs?: any[] } | any[]>(endpoint, liveMode ? 25000 : 4000);
       if (res.ok && res.data) {
+        backendReachable = true;
         const rawList = Array.isArray(res.data) ? res.data : res.data.jobs;
         if (Array.isArray(rawList) && rawList.length > 0) {
           return rawList.map(item => normalizeV05Job(item, atsType));
         }
       }
     } catch {
-      // Backend offline or timed out; try fallback
+      // Backend offline or timed out; try next mode
     }
+  }
+
+  // If the JobScrap backend IS connected, never fall back to bundled offline data
+  if (backendReachable) {
+    return [];
   }
 
   // 2. Standalone / Offline fallback using bundled dataset (distributed across ATS engines)

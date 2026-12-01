@@ -852,11 +852,10 @@ export const SearchView: React.FC = () => {
       setResults([]);
     }
 
-    // Per-role per-adapter parallel streaming execution
-    const expandedQueries = selectedRoles.flatMap(r => expandRoleToQueries(r));
-    const tasks = activeAdapters.flatMap(adapter => 
-      expandedQueries.map(query => ({ adapter, query }))
-    );
+    // Per-adapter parallel streaming execution using comma-separated JobScrap keywords
+    const expandedQueries = Array.from(new Set(selectedRoles.flatMap(r => expandRoleToQueries(r))));
+    const combinedQuery = expandedQueries.join(',');
+    const tasks = activeAdapters.map(adapter => ({ adapter, query: combinedQuery }));
     const totalTasks = tasks.length;
     let completedTasks = 0;
     const counts: Record<string, number> = {};
