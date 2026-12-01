@@ -6,12 +6,12 @@
   "scripts": {
     "dev": "cd frontend && npm run dev",
     "dev:frontend": "cd frontend && npm run dev",
+    "dev:backend": "cd backend && npm run dev",
     "build": "cd frontend && npm install && npm run build",
     "postinstall": "cd frontend && npm install",
     "lint": "cd frontend && npm run lint",
     "preview": "cd frontend && npm run preview",
-    "scraper:jobspy": "cd backend/scraper-service-py && .\\venv\\Scripts\\uvicorn main:app --port 8000",
-    "dev:all": "concurrently \"npm run dev:frontend\" \"npm run scraper:jobspy\""
+    "dev:all": "concurrently -n frontend,backend -c cyan,green \"npm run dev:frontend\" \"npm run dev:backend\""
   },
   "devDependencies": {
     "concurrently": "^10.0.3"

@@ -1,23 +1,21 @@
 {
   "name": "jobscrap-backend",
   "version": "1.0.0",
-  "description": "JobScrap Custom Multi-Portal Python Scraper on Port 8000 (Instahyre, Internshala, Shine, Freshersworld, Apna, Indeed, Naukri, LinkedIn, Glassdoor)",
+  "description": "JobScrap v0.5.0-alpha Direct Career API on Port 8000 (Greenhouse, Ashby HQ, Lever, SmartRecruiters, Workday CX)",
   "private": true,
   "main": "dev.js",
   "scripts": {
-    "dev": "python -m uvicorn jobscrap.api:app --host 0.0.0.0 --port 8000 --reload",
-    "start": "python -m uvicorn jobscrap.api:app --host 0.0.0.0 --port 8000",
-    "scheduler": "python jobscrap/scheduler.py"
+    "dev": "cd jobscrap && python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload",
+    "start": "cd jobscrap && python -m uvicorn api:app --host 0.0.0.0 --port 8000"
   },
   "keywords": [
     "jobscrap",
     "fastapi",
-    "instahyre",
-    "internshala",
-    "shine",
-    "naukri",
-    "indeed",
-    "linkedin"
+    "greenhouse",
+    "ashby",
+    "lever",
+    "smartrecruiters",
+    "workday"
   ],
   "author": "Suvesh",
   "license": "MIT"
