@@ -190,7 +190,12 @@ export const FoundJobsView: React.FC = () => {
 
   const getSourceBadgeStyle = (src?: string) => {
     const s = (src || '').toLowerCase();
-    if (s.startsWith('ats:') || s.includes('greenhouse') || s.includes('lever') || s.includes('ashby')) {
+    if (s.includes('greenhouse')) return { bg: 'rgba(16, 185, 129, 0.16)', text: '#34D399', border: 'rgba(16, 185, 129, 0.35)' };
+    if (s.includes('ashby')) return { bg: 'rgba(99, 102, 241, 0.16)', text: '#818CF8', border: 'rgba(99, 102, 241, 0.35)' };
+    if (s.includes('lever')) return { bg: 'rgba(6, 182, 212, 0.16)', text: '#22D3EE', border: 'rgba(6, 182, 212, 0.35)' };
+    if (s.includes('smartrecruiters')) return { bg: 'rgba(14, 165, 233, 0.16)', text: '#38BDF8', border: 'rgba(14, 165, 233, 0.35)' };
+    if (s.includes('workday')) return { bg: 'rgba(245, 158, 11, 0.16)', text: '#FBBF24', border: 'rgba(245, 158, 11, 0.35)' };
+    if (s.startsWith('ats:')) {
       return { bg: 'rgba(6, 182, 212, 0.18)', text: '#22D3EE', border: 'rgba(6, 182, 212, 0.35)' };
     }
     switch (s) {
@@ -209,20 +214,20 @@ export const FoundJobsView: React.FC = () => {
       {/* ── Top Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-5 rounded-2xl border" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center space-x-3">
-          <div className="p-2.5 rounded-xl bg-cyan-500/15 text-cyan-400 shrink-0">
-            <Layers size={20} />
+          <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0">
+            <Layers size={18} strokeWidth={1.5} />
           </div>
           <div>
             <div className="flex items-center space-x-2">
-              <h1 className="text-base sm:text-lg font-black font-display text-text-primary">
+              <h1 className="text-base sm:text-lg font-semibold font-display text-text-primary tracking-tight">
                 Found Jobs
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              <span className="px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-primary/10 text-primary border border-primary/25 tabular-nums">
                 {foundJobs.length} Discovered
               </span>
             </div>
             <p className="text-[11px] text-text-muted mt-0.5">
-              {lastSearchQuery ? `Scanned results for "${lastSearchQuery}" ${lastSearchLocation ? `in ${lastSearchLocation}` : ''}` : 'Live aggregator results across LinkedIn, Naukri, Indeed, Glassdoor & ZipRecruiter'}
+              {lastSearchQuery ? `Scanned results for "${lastSearchQuery}" ${lastSearchLocation ? `in ${lastSearchLocation}` : ''}` : 'Direct-to-company openings across Greenhouse, Ashby HQ, Lever, SmartRecruiters & Workday CX'}
             </p>
           </div>
         </div>
@@ -458,10 +463,14 @@ export const FoundJobsView: React.FC = () => {
               return (
                 <div
                   key={`${job.url || job.title}-${idx}`}
-                  className={`p-4 rounded-2xl border flex flex-col justify-between transition-all hover:border-cyan-500/40 relative group ${
+                  className={`card p-4.5 rounded-2xl border flex flex-col justify-between transition-all duration-200 hover:border-cyan-500/40 relative group ${
                     isExpired ? 'opacity-65 border-rose-500/30' : ''
                   }`}
-                  style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
+                  style={{ 
+                    background: 'var(--bg-card)', 
+                    borderColor: 'var(--border-subtle)',
+                    boxShadow: 'var(--card-shadow)'
+                  }}
                 >
                   <div>
                     {/* Top: Source Badge, Fresher Tag, Liveness & Timestamp */}

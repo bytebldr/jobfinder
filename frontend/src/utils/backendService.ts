@@ -124,14 +124,104 @@ export const fetchBackendJson = async <T = any>(
   }
 };
 
-export const pingBackend = async (
-  candidateUrl?: string
-): Promise<{ ok: boolean; latencyMs?: number; version?: string; engine?: string; error?: string }> => {
+export const postBackendJson = async <T = any>(
+  endpoint: string,
+  body?: Record<string, any>,
+  timeoutMs = 10000,
+  urlOverride?: string
+): Promise<BackendResponse<T>> => {
+  const base = urlOverride ? urlOverride.trim().replace(/\/+$/, '') : getBackendUrl();
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  const fullUrl = `${base}${cleanEndpoint}`;
+
+  if (isNativeMobile()) {
+    try {
+      const res = await CapacitorHttp.post({
+        url: fullUrl,
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'JobFinder-Mobile-Android',
+        },
+        data: body || {},
+        connectTimeout: timeoutMs,
+        readTimeout: timeoutMs,
+      });
+      const ok = res.status >= 200 && res.status < 300;
+      let parsedData = res.data;
+      if (typeof parsedData === 'string') {
+        try {
+          parsedData = JSON.parse(parsedData);
+        } catch {
+          // ignore
+        }
+      }
+      return {
+        ok,
+        status: res.status,
+        data: ok ? (parsedData as T) : undefined,
+        error: ok ? undefined : `HTTP status ${res.status}`,
+      };
+    } catch (err: any) {
+      return { ok: false, error: err.message || 'Native network error' };
+    }
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(fullUrl, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    clearTimeout(timer);
+    if (res.ok) {
+      const data = (await res.json()) as T;
+      return { ok: true, status: res.status, data };
+    }
+    return { ok: false, status: res.status, error: `HTTP ${res.status}` };
+  } catch (err: any) {
+    clearTimeout(timer);
+    return {
+      ok: false,
+      error: err.name === 'AbortError' ? 'Connection timed out' : err.message || 'POST failed',
+    };
+  }
+};
+
+export interface HealthInfo {
+  ok: boolean;
+  latencyMs?: number;
+  version?: string;
+  engine?: string;
+  catalogSize?: number;
+  storedJobs?: {
+    total?: number;
+    live?: number;
+    closed?: number;
+    companies_with_jobs?: number;
+  };
+  error?: string;
+}
+
+export const pingBackend = async (candidateUrl?: string): Promise<HealthInfo> => {
   const start = performance.now();
   const res = await fetchBackendJson<{
     status?: string;
     version?: string;
     engine?: string;
+    catalog_size?: number;
+    stored_jobs?: {
+      total?: number;
+      live?: number;
+      closed?: number;
+      companies_with_jobs?: number;
+    };
   }>('/health', 4000, candidateUrl);
 
   const latencyMs = Math.round(performance.now() - start);
@@ -140,8 +230,10 @@ export const pingBackend = async (
     return {
       ok: true,
       latencyMs,
-      version: res.data.version || 'v0.4',
-      engine: res.data.engine || 'JobScrap',
+      version: res.data.version || 'v0.5.0-alpha',
+      engine: res.data.engine || 'JobScrap Direct Career API',
+      catalogSize: res.data.catalog_size,
+      storedJobs: res.data.stored_jobs,
     };
   }
 
@@ -150,4 +242,37 @@ export const pingBackend = async (
     latencyMs,
     error: res.error || 'Server unreachable',
   };
+};
+
+export const searchCompaniesCatalog = async (
+  query?: string,
+  industry?: string,
+  atsType?: string,
+  limit = 50
+) => {
+  const params = new URLSearchParams();
+  if (query) params.set('query', query);
+  if (industry) params.set('industry', industry);
+  if (atsType) params.set('ats_type', atsType);
+  params.set('limit', String(limit));
+  return fetchBackendJson<{ count: number; companies: any[] }>(`/companies?${params.toString()}`, 6000);
+};
+
+export const triggerBackendSync = async (params?: {
+  query?: string;
+  location?: string;
+  industry?: string;
+  atsType?: string;
+  tier?: number;
+  company?: string;
+}) => {
+  const sp = new URLSearchParams();
+  if (params?.query) sp.set('query', params.query);
+  if (params?.location) sp.set('location', params.location);
+  if (params?.industry) sp.set('industry', params.industry);
+  if (params?.atsType) sp.set('ats_type', params.atsType);
+  if (params?.tier !== undefined) sp.set('tier', String(params.tier));
+  if (params?.company) sp.set('company', params.company);
+  const qs = sp.toString();
+  return postBackendJson<{ status: string; message: string }>(`/sync${qs ? `?${qs}` : ''}`, undefined, 8000);
 };

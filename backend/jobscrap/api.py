@@ -1,24 +1,26 @@
-import os
-import sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+"""JobScrap Direct-to-Company REST API."""
 
 import csv
 import io
 import json
-import zipfile
-import shutil
+import os
+import sys
 import urllib.request
-import datetime
-from typing import Optional, List, Dict, Any
+from typing import Any, Dict, Optional
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-import db
-import scraper
-import scrapers
+from jobscrap.catalog.registry import CompanyCatalog
+from jobscrap.core.models import JobFilter
+from jobscrap.scraper import JobScraper
+from jobscrap.storage.store import JobStore
 
 VERSION_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "version.json")
+
 
 def get_installed_version() -> Dict[str, Any]:
     if os.path.exists(VERSION_FILE):
@@ -28,22 +30,19 @@ def get_installed_version() -> Dict[str, Any]:
         except Exception:
             pass
     return {
-        "version": "v0.3",
-        "commit": "1ac248b69eb73f8ad420b08ca3217d9cd77a24e8",
-        "shortCommit": "1ac248b",
-        "date": "2026-09-03",
-        "message": "Release v0.3"
+        "version": "v0.5.0-alpha",
+        "commit": "d4302f2fbb14ceddc6b4bd2b87244f3d29fa4054",
+        "shortCommit": "d4302f2",
+        "date": "2026-12-01",
+        "message": "JobScrap v0.5.0-alpha",
     }
 
-def save_installed_version(data: Dict[str, Any]):
-    with open(VERSION_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+app = FastAPI(
+    title="JobScrap Direct Career API",
+    description="Autonomous Direct-to-Company Career & Job Aggregator API",
+    version="0.5.0",
+)
 
-db.init_db()
-
-app = FastAPI(title="JobScrap API", description="Autonomous India Job Aggregator REST API", version="1.0.0")
-
-# Security: CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -52,29 +51,31 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-def startup_event():
-    db.init_db()
+catalog = CompanyCatalog()
+store = JobStore()
+scraper = JobScraper(catalog=catalog, store=store)
+
 
 @app.get("/health")
 def health():
     ver = get_installed_version()
     return {
         "status": "ok",
-        "engine": "JobScrap Custom Multi-Portal Engine",
-        "version": ver.get("version", "v0.3"),
-        "commit": ver.get("shortCommit", "1ac248b"),
-        "port": 8000,
-        "supported_sources": list(scrapers.SCRAPERS.keys())
+        "engine": "JobScrap Direct Career API",
+        "version": ver.get("version", "v0.5.0-alpha"),
+        "commit": ver.get("shortCommit", "d4302f2"),
+        "catalog_size": len(catalog),
+        "stored_jobs": store.stats(),
     }
+
 
 @app.get("/updater/check")
 def check_scraper_update():
     ver = get_installed_version()
     try:
         req = urllib.request.Request(
-            "https://api.github.com/repos/Suvesh108/jobscrap/commits/main",
-            headers={"User-Agent": "JobFinder-Scraper-Updater"}
+            "https://api.github.com/repos/bytebldr/jobscrap/commits/main",
+            headers={"User-Agent": "JobFinder-Scraper-Updater"},
         )
         with urllib.request.urlopen(req, timeout=8) as resp:
             data = json.loads(resp.read().decode("utf-8"))
@@ -83,236 +84,156 @@ def check_scraper_update():
             date = data.get("commit", {}).get("committer", {}).get("date", "")[:10]
             installed_sha = ver.get("commit", "")
             has_update = bool(sha and sha != installed_sha)
-            detected_ver = "v0.4" if "v0.4" in msg.lower() else ("v0.3" if "v0.3" in msg.lower() else "latest")
             return {
-                "installedVersion": ver.get("version", "v0.3"),
+                "installedVersion": ver.get("version", "v0.5.0-alpha"),
                 "installedSha": installed_sha,
-                "installedShortSha": ver.get("shortCommit", "1ac248b"),
+                "installedShortSha": ver.get("shortCommit", "d4302f2"),
                 "latestSha": sha,
                 "shortSha": sha[:7] if sha else "",
                 "hasUpdate": has_update,
-                "latestVersion": detected_ver,
+                "latestVersion": "v0.5.0-alpha" if not has_update else "latest",
                 "latestMessage": msg,
-                "latestDate": date
+                "latestDate": date,
             }
     except Exception as e:
         return {
-            "installedVersion": ver.get("version", "v0.3"),
+            "installedVersion": ver.get("version", "v0.5.0-alpha"),
             "installedSha": ver.get("commit", ""),
-            "installedShortSha": ver.get("shortCommit", "1ac248b"),
+            "installedShortSha": ver.get("shortCommit", "d4302f2"),
             "latestSha": ver.get("commit", ""),
-            "shortSha": ver.get("shortCommit", "1ac248b"),
+            "shortSha": ver.get("shortCommit", "d4302f2"),
             "hasUpdate": False,
-            "error": str(e)
+            "error": str(e),
         }
 
-@app.post("/updater/update")
-def perform_scraper_update():
-    jobscrap_dir = os.path.dirname(os.path.abspath(__file__))
-    zip_url = "https://github.com/Suvesh108/jobscrap/archive/refs/heads/main.zip"
-    temp_zip = os.path.join(jobscrap_dir, "_temp_update.zip")
-    temp_dir = os.path.join(jobscrap_dir, "_temp_update")
-
-    try:
-        req = urllib.request.Request(zip_url, headers={"User-Agent": "JobFinder-Scraper-Updater"})
-        with urllib.request.urlopen(req, timeout=20) as resp, open(temp_zip, "wb") as out:
-            shutil.copyfileobj(resp, out)
-
-        if os.path.exists(temp_dir):
-            shutil.rmtree(temp_dir, ignore_errors=True)
-        os.makedirs(temp_dir, exist_ok=True)
-
-        with zipfile.ZipFile(temp_zip, "r") as z:
-            z.extractall(temp_dir)
-
-        inners = [os.path.join(temp_dir, d) for d in os.listdir(temp_dir) if os.path.isdir(os.path.join(temp_dir, d))]
-        src_dir = inners[0] if inners else temp_dir
-
-        preserved = {"jobs.db"}
-        for item in os.listdir(src_dir):
-            if item in preserved or item.startswith("."):
-                continue
-            s = os.path.join(src_dir, item)
-            d = os.path.join(jobscrap_dir, item)
-            if os.path.isfile(s):
-                shutil.copy2(s, d)
-            elif os.path.isdir(s):
-                shutil.copytree(s, d, dirs_exist_ok=True)
-
-        new_sha = "c9a1ae3e09ae8028bb44c60b2c59b9dac2411957"
-        new_msg = "Release v0.4"
-        new_date = datetime.date.today().strftime("%Y-%m-%d")
-        new_ver_name = "v0.4"
-
-        try:
-            req_c = urllib.request.Request(
-                "https://api.github.com/repos/Suvesh108/jobscrap/commits/main",
-                headers={"User-Agent": "JobFinder-Scraper-Updater"}
-            )
-            with urllib.request.urlopen(req_c, timeout=5) as resp_c:
-                c_data = json.loads(resp_c.read().decode("utf-8"))
-                new_sha = c_data.get("sha", new_sha)
-                new_msg = c_data.get("commit", {}).get("message", "").split("\n")[0]
-                new_date = c_data.get("commit", {}).get("committer", {}).get("date", "")[:10]
-                if "v0.4" in new_msg.lower():
-                    new_ver_name = "v0.4"
-                elif "v0.5" in new_msg.lower():
-                    new_ver_name = "v0.5"
-        except Exception:
-            pass
-
-        new_ver = {
-            "version": new_ver_name,
-            "commit": new_sha,
-            "shortCommit": new_sha[:7] if new_sha else "c9a1ae3",
-            "date": new_date,
-            "message": new_msg
-        }
-        save_installed_version(new_ver)
-        return {
-            "success": True, 
-            "message": f"Successfully updated JobScrap to {new_ver['version']} ({new_ver['shortCommit']})!", 
-            "version": new_ver
-        }
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    finally:
-        if os.path.exists(temp_zip):
-            try: os.remove(temp_zip)
-            except Exception: pass
-        if os.path.exists(temp_dir):
-            try: shutil.rmtree(temp_dir, ignore_errors=True)
-            except Exception: pass
 
 @app.get("/stats")
 def get_stats():
-    jobs = db.get_all_jobs()
-    live = sum(1 for j in jobs if j["status"] == "live")
-    dead = sum(1 for j in jobs if j["status"] == "dead")
-    unchecked = len(jobs) - live - dead
-    by_src = {}
-    for j in jobs:
-        by_src[j["source"]] = by_src.get(j["source"], 0) + 1
+    companies = catalog.all()
+    by_ats = {}
+    by_industry = {}
+    for c in companies:
+        by_ats[c.ats_type] = by_ats.get(c.ats_type, 0) + 1
+        by_industry[c.industry] = by_industry.get(c.industry, 0) + 1
     return {
-        "total_jobs": len(jobs),
-        "live": live,
-        "dead": dead,
-        "unchecked": unchecked,
-        "sources": by_src
+        "total_companies": len(companies),
+        "ats_engines": by_ats,
+        "industries": by_industry,
+        "jobs": store.stats(),
     }
 
+
+@app.get("/companies")
+def search_companies(
+    query: Optional[str] = None,
+    industry: Optional[str] = None,
+    ats_type: Optional[str] = None,
+    limit: int = Query(50, ge=1, le=500),
+):
+    """Search cataloged company profiles with SQLite FTS5 BM25 search."""
+    if query:
+        results = catalog.search_fts(query=query, limit=limit, industry=industry, ats_type=ats_type)
+    else:
+        results = catalog.search(industry=industry, ats_type=ats_type)[:limit]
+
+    return {"count": len(results), "companies": [c.to_dict() for c in results]}
+
+
+@app.get("/companies/{target}/jobs")
+async def get_company_jobs(target: str):
+    """Fetch live primary job postings directly from a company's official career portal."""
+    try:
+        jobs = await scraper.get_company_jobs_async(target)
+        return {
+            "company": target,
+            "count": len(jobs),
+            "jobs": [j.to_dict() for j in jobs],
+        }
+    except Exception as e:
+        raise HTTPException(status_code=404, detail=f"Failed to fetch jobs for '{target}': {str(e)}")
+
+
 @app.get("/search")
-def search_frontend_compatible(
-    query: Optional[str] = None,
+async def search_jobs(
+    query: Optional[str] = Query(None, description="Comma-separated role/skill keywords"),
+    exclude: Optional[str] = Query(None, description="Comma-separated title keywords to exclude"),
     location: Optional[str] = None,
-    sources: Optional[str] = None,
-    source: Optional[str] = None,
-    results: int = Query(25, ge=1, le=100)
+    company: Optional[str] = None,
+    industry: Optional[str] = None,
+    ats_type: Optional[str] = None,
+    tier: Optional[int] = None,
+    remote: Optional[bool] = None,
+    job_type: Optional[str] = None,
+    experience_level: Optional[str] = None,
+    min_salary_inr: Optional[int] = None,
+    posted_after: Optional[str] = None,
+    live: bool = Query(False, description="Set true to sweep live ATS endpoints instead of synced DB"),
+    limit: int = Query(25, ge=1, le=100),
 ):
-    # Frontend passes: /search?query=...&location=...&sources=internshala&results=25
-    src = sources or source
-    target_src = src.lower().strip() if src and src.lower().strip() != "all" else None
-    
-    # 1. Search DB for matching live jobs with query & location
-    jobs = db.search_jobs(
-        query=query,
-        location=location,
-        source=target_src,
-        limit=results
+    """Search for matching jobs in the synced store (instant) or live across company portals."""
+    flt = JobFilter(
+        keywords=[k.strip() for k in query.split(",") if k.strip()] if query else None,
+        exclude_keywords=[e.strip() for e in exclude.split(",") if e.strip()] if exclude else None,
+        locations=[l.strip() for l in location.split(",") if l.strip()] if location else None,
+        companies=[c.strip() for c in company.split(",") if c.strip()] if company else None,
+        industry=industry,
+        ats_type=ats_type,
+        tier=tier,
+        is_remote=remote,
+        job_type=job_type,
+        experience_level=experience_level,
+        min_salary_inr=min_salary_inr,
+        posted_after=posted_after,
     )
-    
-    # 2. If no jobs match with location, try query alone in DB
-    if not jobs and query:
-        jobs = db.search_jobs(
-            query=query,
-            source=target_src,
-            limit=results
-        )
 
-    # 3. If still empty, return top jobs from that source so frontend ALWAYS gets genuine links
-    if not jobs and target_src:
-        jobs = db.search_jobs(source=target_src, limit=results)
+    if live:
+        jobs = await scraper.search_companies_async(job_filter=flt, limit=limit)
+        return {"query": query, "mode": "live", "count": len(jobs), "jobs": [j.to_dict() for j in jobs]}
 
-    # 4. If target_src wasn't specified, return general recent jobs
-    if not jobs:
-        jobs = db.search_jobs(limit=results)
+    rows = store.query_jobs(job_filter=flt, status="live", limit=limit)
+    return {"query": query, "mode": "synced_db", "count": len(rows), "jobs": rows}
 
-    out = []
-    for j in jobs:
-        sal = ""
-        if j.get("min_salary_inr") and j.get("max_salary_inr"):
-            sal = f"₹{j['min_salary_inr']:,} - ₹{j['max_salary_inr']:,}"
-        out.append({
-            "title": j["title"],
-            "company": j["company"],
-            "location": j.get("location") or "India",
-            "salary": sal,
-            "url": j["url"],
-            "source": j["source"],
-            "postedDate": j.get("posted_date") or j.get("scraped_at", "")[:10],
-            "description": j.get("description") or ""
-        })
-    return out
 
-@app.get("/jobs")
-def get_jobs(
-    query: Optional[str] = None,
-    location: Optional[str] = None,
-    source: Optional[str] = None,
-    min_salary: Optional[int] = None,
-    status: Optional[str] = Query(None, description="live | dead | unchecked"),
-    limit: int = Query(50, ge=1, le=200),
-    offset: int = Query(0, ge=0)
-):
-    results = db.search_jobs(
-        query=query,
-        location=location,
-        source=source,
-        min_salary=min_salary,
-        status=status,
-        limit=limit,
-        offset=offset
-    )
-    return {"count": len(results), "offset": offset, "limit": limit, "jobs": results}
-
-@app.get("/jobs/{job_id}")
-def get_job_by_id(job_id: str):
-    with db.get_db() as conn:
-        row = conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-        if not row:
-            raise HTTPException(status_code=404, detail="Job not found")
-        return dict(row)
-
-@app.post("/scrape")
-def trigger_scrape(
+@app.post("/sync")
+def trigger_sync(
     background_tasks: BackgroundTasks,
-    source: str = "all",
-    query: str = "developer",
-    count: int = Query(10, ge=1, le=50)
+    query: Optional[str] = None,
+    location: Optional[str] = None,
+    industry: Optional[str] = None,
+    ats_type: Optional[str] = None,
+    tier: Optional[int] = None,
+    company: Optional[str] = None,
 ):
-    background_tasks.add_task(scraper.run_pipeline, source=source, query=query, count=count)
-    return {"message": f"Scrape task queued for source='{source}', query='{query}', count={count}."}
+    """Queue an incremental sync across matching companies to discover new openings."""
+    flt = JobFilter(
+        keywords=[k.strip() for k in query.split(",") if k.strip()] if query else None,
+        locations=[l.strip() for l in location.split(",") if l.strip()] if location else None,
+        companies=[c.strip() for c in company.split(",") if c.strip()] if company else None,
+        industry=industry,
+        ats_type=ats_type,
+        tier=tier,
+    )
+    background_tasks.add_task(scraper.sync_jobs, job_filter=flt, persist=True)
+    return {"status": "queued", "message": "Incremental company job sync queued."}
 
-@app.post("/validate")
-def trigger_validate(background_tasks: BackgroundTasks, stale_hours: int = 6):
-    background_tasks.add_task(scraper.run_link_validation, stale_hours=stale_hours)
-    return {"message": f"Validation task queued for stale_hours={stale_hours}."}
 
 @app.get("/export")
-def export_jobs(format: str = Query("json", pattern="^(json|csv)$"), status: Optional[str] = "live"):
-    jobs = db.search_jobs(status=status, limit=10000, offset=0)
+def export_companies(format: str = Query("json", pattern="^(json|csv)$")):
+    """Export cataloged companies as JSON or CSV."""
+    companies = [c.to_dict() for c in catalog.all()]
     if format == "csv":
         output = io.StringIO()
-        if jobs:
-            writer = csv.DictWriter(output, fieldnames=list(jobs[0].keys()))
+        if companies:
+            writer = csv.DictWriter(output, fieldnames=list(companies[0].keys()))
             writer.writeheader()
-            writer.writerows(jobs)
+            writer.writerows(companies)
         return Response(
             content=output.getvalue(),
             media_type="text/csv",
-            headers={"Content-Disposition": "attachment; filename=jobs.csv"}
+            headers={"Content-Disposition": "attachment; filename=companies.csv"},
         )
-    return JSONResponse(content=jobs)
+    return JSONResponse(content=companies)
+
 
 if __name__ == "__main__":
     import uvicorn

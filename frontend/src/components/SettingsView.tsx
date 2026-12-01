@@ -52,7 +52,7 @@ import {
 import { Capacitor } from '@capacitor/core';
 import { getBackendUrl, setBackendUrl, pingBackend } from '../utils/backendService';
 
-const CURRENT_VERSION = 'v2.1.4';
+const CURRENT_VERSION = 'v0.0.1';
 
 export const SettingsView: React.FC = () => {
   const { 
@@ -264,7 +264,7 @@ export const SettingsView: React.FC = () => {
         checked: true,
         isLatest: true,
         latestTag: CURRENT_VERSION,
-        releaseUrl: 'https://github.com/Suvesh108/jobfinder/releases'
+        releaseUrl: 'https://github.com/bytebldr/jobfinder/releases'
       });
     } finally {
       setIsCheckingUpdate(false);
@@ -276,7 +276,7 @@ export const SettingsView: React.FC = () => {
     setDownloadPct(0);
     setDownloadDone(false);
 
-    const url = latestReleaseInfo?.apkDownloadUrl || `https://github.com/Suvesh108/jobfinder/releases/download/${CURRENT_VERSION}/JobFinder-${CURRENT_VERSION}.apk`;
+    const url = latestReleaseInfo?.apkDownloadUrl || `https://github.com/bytebldr/jobfinder/releases/download/${CURRENT_VERSION}/JobFinder-${CURRENT_VERSION}.apk`;
     const fileName = latestReleaseInfo?.apkFileName || `JobFinder-${CURRENT_VERSION}.apk`;
 
     const res = await downloadApkInternally(url, fileName, (pct, loaded, total) => {
@@ -676,10 +676,10 @@ export const SettingsView: React.FC = () => {
               <div>
                 <h3 className="text-sm font-bold text-text-primary font-display flex items-center space-x-2">
                   <Sliders className="h-4 w-4 text-indigo-400" />
-                  <span>JobScrap Multi-Portal Scraper Engine</span>
+                  <span>JobScrap v0.5 Direct Career Engine</span>
                 </h3>
                 <p className="text-[11px] text-text-muted mt-0.5">
-                  Toggle platform adapters used during live searches. JobFinder connects to LinkedIn, Indeed, Naukri, Glassdoor, and ZipRecruiter in parallel.
+                  Toggle direct-to-company ATS engines used during live searches across 3,197+ pre-indexed employers (Greenhouse, Ashby HQ, Lever, SmartRecruiters &amp; Workday CX).
                 </p>
               </div>
 
@@ -783,7 +783,7 @@ export const SettingsView: React.FC = () => {
                     <div className="flex-1 flex flex-wrap items-center justify-between gap-1">
                       <span>
                         {backendPingResult.ok
-                          ? `${backendPingResult.engine || 'JobScrap'} ${backendPingResult.version || 'v0.4'} is reachable!`
+                          ? `${backendPingResult.engine || 'JobScrap'} ${backendPingResult.version || 'v0.5.0'} is reachable!`
                           : `Server check: ${backendPingResult.error || 'Offline'} — Standalone mode is active.`}
                       </span>
                       {backendPingResult.latencyMs !== undefined && (
@@ -820,7 +820,7 @@ export const SettingsView: React.FC = () => {
                           <Globe className="h-4 w-4 text-indigo-400" />
                           <div>
                             <span className="text-xs font-bold text-text-primary block">{adp.name}</span>
-                            <span className="text-[10px] text-text-muted">Direct JobScrap Live Pipeline</span>
+                            <span className="text-[10px] text-text-muted">{adp.protocol || 'Direct ATS Career API'}</span>
                           </div>
                         </div>
                         <input
@@ -997,17 +997,17 @@ export const SettingsView: React.FC = () => {
               <div className="card p-5 sm:p-6 rounded-2xl border space-y-5" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center space-x-4">
-                    <div className="h-14 w-14 rounded-2xl flex items-center justify-center font-black text-2xl text-white shadow-lg select-none shrink-0" style={{ background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 100%)' }}>
+                    <div className="h-12 w-12 rounded-xl flex items-center justify-center font-semibold text-lg text-text-primary bg-surface-raised border border-border-default select-none shrink-0">
                       JF
                     </div>
                     <div>
                       <div className="flex items-center space-x-2.5">
-                        <h4 className="text-lg font-black text-text-primary font-display">JobFinder</h4>
-                        <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                        <h4 className="text-base font-semibold text-text-primary font-display">JobFinder</h4>
+                        <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-primary/10 text-primary border border-primary/25 tabular-nums">
                           {CURRENT_VERSION}
                         </span>
                       </div>
-                      <p className="text-xs text-text-muted mt-1">Local-First ATS Resume Studio &amp; Multi-Portal Job Scanner</p>
+                      <p className="text-xs text-text-muted mt-1">Local-First ATS Resume Studio &amp; Direct-to-Company Job Scanner</p>
                     </div>
                   </div>
 
@@ -1015,9 +1015,9 @@ export const SettingsView: React.FC = () => {
                     type="button"
                     onClick={handleCheckForUpdates}
                     disabled={isCheckingUpdate || isDownloadingInternally}
-                    className="btn-primary text-xs px-4 py-2.5 font-bold flex items-center justify-center space-x-2 cursor-pointer shadow-md hover:scale-105 transition-all shrink-0"
+                    className="btn-primary text-xs px-4 py-2 font-medium flex items-center justify-center space-x-2 cursor-pointer shrink-0"
                   >
-                    <RefreshCw size={14} className={isCheckingUpdate ? 'animate-spin' : ''} />
+                    <RefreshCw size={14} strokeWidth={1.5} className={isCheckingUpdate ? 'animate-spin' : ''} />
                     <span>{isCheckingUpdate ? 'Checking GitHub...' : 'Check for Updates'}</span>
                   </button>
                 </div>
@@ -1100,7 +1100,7 @@ export const SettingsView: React.FC = () => {
                   </div>
                   <div className="p-3 rounded-xl bg-surface-raised border space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
                     <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">Scraper Core</span>
-                    <span className="text-xs font-bold text-text-primary block">9-Portal Aggregator</span>
+                    <span className="text-xs font-bold text-text-primary block">5 ATS Engines + FTS5</span>
                   </div>
                   <div className="p-3 rounded-xl bg-surface-raised border space-y-1" style={{ borderColor: 'var(--border-subtle)' }}>
                     <span className="text-[10px] text-text-muted uppercase font-bold tracking-wider block">ATS Resume</span>
@@ -1117,18 +1117,18 @@ export const SettingsView: React.FC = () => {
               <div className="card p-5 sm:p-6 rounded-2xl border space-y-4 shadow-sm" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center space-x-3.5">
-                    <div className="h-12 w-12 rounded-2xl flex items-center justify-center font-black text-xl text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 select-none shrink-0">
+                    <div className="h-11 w-11 rounded-xl flex items-center justify-center font-semibold text-base text-emerald-500 bg-emerald-500/10 border border-emerald-500/25 select-none shrink-0">
                       JS
                     </div>
                     <div>
                       <div className="flex items-center space-x-2">
-                        <h4 className="text-sm font-bold text-text-primary font-display">JobScrap Custom Scraping Engine</h4>
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        <h4 className="text-sm font-semibold text-text-primary font-display">JobScrap Direct Career Engine</h4>
+                        <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/25 tabular-nums">
                           {installedScraper.version} ({installedScraper.shortSha})
                         </span>
                       </div>
                       <p className="text-xs text-text-muted mt-0.5">
-                        Multi-Portal Crawler: Instahyre, Internshala, Shine, Freshersworld, Apna, Indeed, Naukri, LinkedIn &amp; Glassdoor.
+                        Direct-to-Company ATS Extraction: Greenhouse, Ashby HQ, Lever, SmartRecruiters, Workday CX &amp; Auto-Resolver (3,197+ Employers).
                       </p>
                     </div>
                   </div>
@@ -1138,9 +1138,9 @@ export const SettingsView: React.FC = () => {
                       type="button"
                       onClick={handleCheckScraperUpdate}
                       disabled={isCheckingScraper || isUpdatingScraper}
-                      className="btn-secondary text-xs px-3.5 py-2 font-bold flex items-center justify-center space-x-1.5 cursor-pointer hover:scale-105 transition-all"
+                      className="btn-secondary text-xs px-3.5 py-2 font-medium flex items-center justify-center space-x-1.5 cursor-pointer"
                     >
-                      <RefreshCw size={13} className={isCheckingScraper ? 'animate-spin' : ''} />
+                      <RefreshCw size={13} strokeWidth={1.5} className={isCheckingScraper ? 'animate-spin' : ''} />
                       <span>{isCheckingScraper ? 'Checking...' : 'Check for Update'}</span>
                     </button>
 
@@ -1150,9 +1150,9 @@ export const SettingsView: React.FC = () => {
                         type="button"
                         onClick={handleApplyScraperUpdate}
                         disabled={isUpdatingScraper}
-                        className="btn-primary text-xs px-3.5 py-2 font-bold flex items-center justify-center space-x-1.5 cursor-pointer hover:scale-105 transition-all shadow-md animate-pulse"
+                        className="btn-primary text-xs px-3.5 py-2 font-medium flex items-center justify-center space-x-1.5 cursor-pointer"
                       >
-                        <Download size={13} className={isUpdatingScraper ? 'animate-bounce' : ''} />
+                        <Download size={13} strokeWidth={1.5} />
                         <span>{isUpdatingScraper ? 'Updating...' : 'Update Scraper'}</span>
                       </button>
                     )}
@@ -1227,7 +1227,7 @@ export const SettingsView: React.FC = () => {
                   <p className="text-[11px] text-text-muted mt-0.5">Licensed under MIT. Star or view source code on GitHub!</p>
                 </div>
                 <a
-                  href="https://github.com/Suvesh108/jobfinder"
+                  href="https://github.com/bytebldr/jobfinder"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn-secondary text-xs px-4 py-2 flex items-center justify-center space-x-1.5 font-bold shrink-0"
@@ -1254,11 +1254,11 @@ export const SettingsView: React.FC = () => {
     {
       id: 'scrapers',
       title: 'JobScrap Scrapers',
-      subtitle: '9-Portal Parallel Aggregator Switches',
+      subtitle: '5 Direct-to-Company ATS Engines',
       Icon: Sliders,
       iconColor: 'text-indigo-400',
       iconBg: 'bg-indigo-500/10',
-      badge: `${Object.values(enabledAdapters).filter(Boolean).length} Portals`,
+      badge: `${enabledAdapters.filter(id => adapters.some(a => a.id === id)).length} Engines`,
       render: renderScrapersSection
     },
     {
@@ -1381,7 +1381,7 @@ export const SettingsView: React.FC = () => {
             ══════════════════════════════════════════════════════════════ */
         <div className="w-full max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-[240px_1fr] gap-6">
           {/* Left Navigation Sub-Tabs */}
-          <div className="w-full card p-2 shrink-0 flex md:flex-col overflow-x-auto md:overflow-visible gap-1.5 md:space-y-1.5 shadow-xl border scrollbar-none" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <div className="w-full card p-2 shrink-0 flex md:flex-col overflow-x-auto md:overflow-visible gap-1.5 md:space-y-1.5 shadow-rim border scrollbar-none" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
             {SUB_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeSubTab === tab.id;
@@ -1390,7 +1390,7 @@ export const SettingsView: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveSubTab(tab.id)}
-                  className={`w-auto md:w-full whitespace-nowrap text-left px-3 py-2 md:px-3.5 md:py-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all cursor-pointer border shrink-0 ${
+                  className={`w-auto md:w-full whitespace-nowrap text-left px-3 py-2 md:px-3.5 md:py-2.5 rounded-xl text-xs font-semibold tracking-tight flex items-center justify-between transition-all cursor-pointer border shrink-0 active:scale-[0.98] ${
                     isActive 
                       ? 'text-text-primary shadow-xs' 
                       : 'text-text-muted hover:text-text-primary hover:bg-surface-raised/50'
@@ -1404,14 +1404,14 @@ export const SettingsView: React.FC = () => {
                     <Icon className={`h-4 w-4 ${tab.color}`} />
                     <span>{tab.label}</span>
                   </div>
-                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-xs" />}
+                  {isActive && <span className="w-1.5 h-1.5 rounded-full bg-primary shadow-xs" />}
                 </button>
               );
             })}
           </div>
 
           {/* Right Content Area */}
-          <div className="w-full min-w-0 card p-4 sm:p-6 space-y-6" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
+          <div className="w-full min-w-0 card p-4 sm:p-6 space-y-6 shadow-rim" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
             {activeSubTab === 'ai' && renderAiSection()}
             {activeSubTab === 'scrapers' && renderScrapersSection()}
             {activeSubTab === 'preferences' && renderPreferencesSection()}

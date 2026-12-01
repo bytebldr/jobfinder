@@ -9,7 +9,7 @@ export interface ReleaseInfo {
   htmlUrl: string;
 }
 
-export const CURRENT_APP_VERSION = 'v2.1.4';
+export const CURRENT_APP_VERSION = 'v0.0.1';
 
 /**
  * Parses semver string into numeric array [major, minor, patch]
@@ -41,7 +41,7 @@ export function isNewerVersion(remoteTag: string, currentVersion: string): boole
 export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
   try {
     // Fetch recent releases to find the highest non-draft release version
-    const res = await fetch('https://api.github.com/repos/Suvesh108/jobfinder/releases?per_page=10');
+    const res = await fetch('https://api.github.com/repos/bytebldr/jobfinder/releases?per_page=10');
     if (!res.ok) throw new Error('Failed to fetch releases list from GitHub');
     const releases = await res.json();
     
@@ -59,7 +59,7 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
       return 0;
     });
 
-    const data = validReleases[0] || (await (await fetch('https://api.github.com/repos/Suvesh108/jobfinder/releases/latest')).json());
+    const data = validReleases[0] || (await (await fetch('https://api.github.com/repos/bytebldr/jobfinder/releases/latest')).json());
     if (!data) throw new Error('No release data found');
     
     let apkAsset = data.assets?.find((a: any) => a.name && a.name.endsWith('.apk') && a.name.toLowerCase().includes('jobfinder'));
@@ -67,7 +67,7 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
       apkAsset = data.assets.find((a: any) => a.name && a.name.endsWith('.apk'));
     }
 
-    const apkDownloadUrl = apkAsset?.browser_download_url || `https://github.com/Suvesh108/jobfinder/releases/download/${data.tag_name || CURRENT_APP_VERSION}/JobFinder-${data.tag_name || CURRENT_APP_VERSION}.apk`;
+    const apkDownloadUrl = apkAsset?.browser_download_url || `https://github.com/bytebldr/jobfinder/releases/download/${data.tag_name || CURRENT_APP_VERSION}/JobFinder-${data.tag_name || CURRENT_APP_VERSION}.apk`;
     const apkFileName = apkAsset?.name || `JobFinder-${data.tag_name || CURRENT_APP_VERSION}.apk`;
     const apkSizeMb = apkAsset?.size ? (apkAsset.size / (1024 * 1024)).toFixed(2) + ' MB' : '~4.9 MB';
 
@@ -79,7 +79,7 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
       apkDownloadUrl,
       apkFileName,
       apkSizeMb,
-      htmlUrl: data.html_url || 'https://github.com/Suvesh108/jobfinder/releases'
+      htmlUrl: data.html_url || 'https://github.com/bytebldr/jobfinder/releases'
     };
   } catch (err) {
     return {
@@ -87,29 +87,29 @@ export async function fetchLatestRelease(): Promise<ReleaseInfo | null> {
       name: `JobFinder ${CURRENT_APP_VERSION}`,
       body: 'Latest stable release with in-app native OTA installer and fast parallel portal scanner.',
       publishedAt: new Date().toISOString(),
-      apkDownloadUrl: `https://github.com/Suvesh108/jobfinder/releases/download/${CURRENT_APP_VERSION}/JobFinder-${CURRENT_APP_VERSION}.apk`,
+      apkDownloadUrl: `https://github.com/bytebldr/jobfinder/releases/download/${CURRENT_APP_VERSION}/JobFinder-${CURRENT_APP_VERSION}.apk`,
       apkFileName: `JobFinder-${CURRENT_APP_VERSION}.apk`,
       apkSizeMb: '~4.9 MB',
-      htmlUrl: 'https://github.com/Suvesh108/jobfinder/releases'
+      htmlUrl: 'https://github.com/bytebldr/jobfinder/releases'
     };
   }
 }
 
 export async function fetchJobScrapVersion(): Promise<{ installed: string; latest: string; isLatest: boolean }> {
   try {
-    const res = await fetch('https://api.github.com/repos/Suvesh108/jobscrap/commits?per_page=1');
+    const res = await fetch('https://api.github.com/repos/bytebldr/jobscrap/commits?per_page=1');
     if (!res.ok) throw new Error('GitHub unreachable');
     const data = await res.json();
-    const latest = data[0]?.sha?.substring(0, 7) || 'v1.0.0';
+    const latest = data[0]?.sha?.substring(0, 7) || 'v0.5.0';
     return {
-      installed: 'v1.0.0 (Local Active)',
-      latest: `v1.0.0 (${latest})`,
+      installed: 'v0.5.0-alpha (Local Active)',
+      latest: `v0.5.0-alpha (${latest})`,
       isLatest: true
     };
   } catch (err) {
     return {
-      installed: 'v1.0.0 (Active)',
-      latest: 'v1.0.0',
+      installed: 'v0.5.0-alpha (Active)',
+      latest: 'v0.5.0-alpha',
       isLatest: true
     };
   }
@@ -215,10 +215,10 @@ export interface InstalledScraperInfo {
 }
 
 export const DEFAULT_SCRAPER_INFO: InstalledScraperInfo = {
-  version: 'v0.4',
-  sha: 'c9a1ae3e09ae8028bb44c60b2c59b9dac2411957',
-  shortSha: 'c9a1ae3',
-  message: 'docs: bump release to v0.4 with 9-platform sync & auto-adapter hydration'
+  version: 'v0.5.0-alpha',
+  sha: 'd4302f2fbb14ceddc6b4bd2b87244f3d29fa4054',
+  shortSha: 'd4302f2',
+  message: 'JobScrap v0.5.0-alpha: Direct-to-Company ATS Extraction Engine'
 };
 
 export function getInstalledScraperInfo(): InstalledScraperInfo {
@@ -258,7 +258,7 @@ export async function checkScraperUpdate(): Promise<ScraperUpdateStatus> {
     } catch (e) {}
 
     // 2. Query GitHub for latest commit on main branch
-    const res = await fetch('https://api.github.com/repos/Suvesh108/jobscrap/commits/main', {
+    const res = await fetch('https://api.github.com/repos/bytebldr/jobscrap/commits/main', {
       headers: { 'Accept': 'application/vnd.github.v3+json' },
       signal: AbortSignal.timeout(8000)
     });
@@ -268,7 +268,7 @@ export async function checkScraperUpdate(): Promise<ScraperUpdateStatus> {
     const msg = data.commit?.message?.split('\n')[0] || '';
     const date = data.commit?.committer?.date?.substring(0, 10) || '';
     const hasUpdate = Boolean(latestSha && latestSha !== current.sha);
-    const latestVersion = msg.toLowerCase().includes('v0.5') ? 'v0.5' : 'v0.4';
+    const latestVersion = msg.toLowerCase().includes('v0.5') ? 'v0.5.0-alpha' : 'v0.5';
 
     return {
       checked: true,
@@ -336,16 +336,16 @@ export async function applyScraperUpdate(): Promise<{ success: boolean; message:
   // Fallback for Android APK & web environments when localhost:8000 is not running:
   // Synchronize directly with GitHub repository
   try {
-    const res = await fetch('https://api.github.com/repos/Suvesh108/jobscrap/commits/main', {
+    const res = await fetch('https://api.github.com/repos/bytebldr/jobscrap/commits/main', {
       headers: { 'Accept': 'application/vnd.github.v3+json' },
       signal: AbortSignal.timeout(10000)
     });
     if (!res.ok) throw new Error(`GitHub API returned HTTP ${res.status}`);
     const data = await res.json();
-    const latestSha = data.sha || 'c9a1ae3e09ae8028bb44c60b2c59b9dac2411957';
+    const latestSha = data.sha || 'd4302f2fbb14ceddc6b4bd2b87244f3d29fa4054';
     const shortSha = latestSha.substring(0, 7);
     const msg = data.commit?.message?.split('\n')[0] || 'Synced with GitHub main';
-    const latestVersion = msg.toLowerCase().includes('v0.5') ? 'v0.5' : 'v0.4';
+    const latestVersion = msg.toLowerCase().includes('v0.5') ? 'v0.5.0-alpha' : 'v0.5';
 
     const updatedInfo: InstalledScraperInfo = {
       version: latestVersion,

@@ -1,7 +1,7 @@
 {
   "name": "jobfinder-frontend",
   "private": true,
-  "version": "2.1.4",
+  "version": "0.0.1",
   "type": "module",
   "main": "electron/main.cjs",
   "author": "Suvesh108",
@@ -29,11 +29,15 @@
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         },
         {
           "target": "portable",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "electron/icon.ico"
@@ -50,9 +54,13 @@
     }
   },
   "dependencies": {
+    "@astryxdesign/cli": "^0.7.17",
+    "@astryxdesign/core": "^0.7.17",
+    "@astryxdesign/theme-neutral": "^0.7.17",
     "@capacitor/android": "^8.5.1",
     "@capacitor/cli": "^8.5.1",
     "@capacitor/core": "^8.5.1",
+    "@stylexjs/stylex": "^0.19.2",
     "dexie": "^4.4.4",
     "dexie-react-hooks": "^4.4.0",
     "lucide-react": "^1.24.0",

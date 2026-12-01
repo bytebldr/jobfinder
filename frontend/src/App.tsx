@@ -1,4 +1,6 @@
 import { useEffect } from 'react';
+import { Theme } from '@astryxdesign/core/theme';
+import { neutralTheme } from '@astryxdesign/theme-neutral/built';
 import { updatePageSEO } from './utils/seoHelper';
 import { Sidebar } from './components/Sidebar';
 import { MobileHeader, MobileBottomNav } from './components/MobileNavigation';
@@ -35,55 +37,57 @@ export default function App() {
 
 
   return (
-    <div className="app-shell">
-      {/* ── Top In-App Notifications (Search % & Updates) ── */}
-      <NotificationBanner />
-      {/* ── Left Sidebar (desktop) ── */}
-      <Sidebar />
+    <Theme theme={neutralTheme} mode={theme}>
+      <div className="app-shell">
+        {/* ── Top In-App Notifications (Search % & Updates) ── */}
+        <NotificationBanner />
+        {/* ── Left Sidebar (desktop) ── */}
+        <Sidebar />
 
-      {/* ── Main Area ── */}
-      <div className="app-main">
+        {/* ── Main Area ── */}
+        <div className="app-main">
 
-        {/* ── Mobile Top Bar (≤768px) ── */}
-        <MobileHeader />
+          {/* ── Mobile Top Bar (≤768px) ── */}
+          <MobileHeader />
 
-        {/* ── Page Views ── */}
-        <div
-          className="page-container animate-scale-up"
-          style={{ display: activeTab === 'search' ? 'flex' : 'none' }}
-        >
-          <SearchView />
-        </div>
-        <div
-          className="page-container animate-scale-up"
-          style={{ display: activeTab === 'found_jobs' ? 'flex' : 'none' }}
-        >
-          <FoundJobsView />
-        </div>
-        <div
-          className="page-container animate-scale-up"
-          style={{ display: activeTab === 'tracker' ? 'flex' : 'none' }}
-        >
-          <TrackerView />
-        </div>
-        <div
-          className="page-container animate-scale-up"
-          style={{ display: activeTab === 'profile' ? 'flex' : 'none' }}
-        >
-          <ProfileView />
-        </div>
-        <div
-          className="page-container animate-scale-up"
-          style={{ display: activeTab === 'settings' ? 'flex' : 'none' }}
-        >
-          <SettingsView />
+          {/* ── Page Views ── */}
+          <div
+            className="page-container"
+            style={{ display: activeTab === 'search' ? 'flex' : 'none' }}
+          >
+            <SearchView />
+          </div>
+          <div
+            className="page-container"
+            style={{ display: activeTab === 'found_jobs' ? 'flex' : 'none' }}
+          >
+            <FoundJobsView />
+          </div>
+          <div
+            className="page-container"
+            style={{ display: activeTab === 'tracker' ? 'flex' : 'none' }}
+          >
+            <TrackerView />
+          </div>
+          <div
+            className="page-container"
+            style={{ display: activeTab === 'profile' ? 'flex' : 'none' }}
+          >
+            <ProfileView />
+          </div>
+          <div
+            className="page-container"
+            style={{ display: activeTab === 'settings' ? 'flex' : 'none' }}
+          >
+            <SettingsView />
+          </div>
+
         </div>
 
+        {/* ── Floating AI Resume Copilot (Bottom Right) ── */}
+        <AIChatCopilot />
+        <MobileBottomNav />
       </div>
-
-      {/* ── Floating AI Resume Copilot (Bottom Left) ── */}
-      <AIChatCopilot />
-      <MobileBottomNav />
-    </div>
+    </Theme>
   );
 }

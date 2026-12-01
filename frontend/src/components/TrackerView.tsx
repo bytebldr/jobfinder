@@ -197,52 +197,52 @@ export const TrackerView: React.FC = () => {
       <div className="w-full max-w-7xl mx-auto space-y-4">
         
         {/* Top KPI Metrics Bar */}
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-3 w-full">
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-3 w-full">
           {/* 1. Active Pipeline */}
-          <div className="card p-2 sm:p-3.5 flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[8px] sm:text-[10px] uppercase font-bold text-text-muted truncate">Pipeline</span>
-            <div className="flex items-baseline space-x-1 mt-0.5">
-              <span className="text-sm sm:text-xl font-black font-display text-cyan-400">{stats.totalApplied}</span>
-              <span className="text-[8px] sm:text-[10px] text-text-muted font-medium hidden sm:inline">in progress</span>
+          <div className="card p-3 sm:p-4 flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+            <span className="text-[11px] font-medium text-text-muted truncate">Pipeline</span>
+            <div className="flex items-baseline space-x-1.5 mt-1">
+              <span className="text-base sm:text-2xl font-semibold font-mono tabular-nums text-text-primary">{stats.totalApplied}</span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">in progress</span>
             </div>
           </div>
 
           {/* 2. Interviews */}
-          <div className="card p-2 sm:p-3.5 hidden sm:flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[8px] sm:text-[10px] uppercase font-bold truncate" style={{ color: 'var(--status-interview)' }}>Interviews</span>
-            <div className="flex items-baseline space-x-1 mt-0.5">
-              <span className="text-sm sm:text-xl font-black font-display" style={{ color: 'var(--status-interview)' }}>{stats.interviews}</span>
-              <span className="text-[8px] sm:text-[10px] text-text-muted font-medium">active</span>
+          <div className="card p-3 sm:p-4 hidden sm:flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+            <span className="text-[11px] font-medium truncate" style={{ color: 'var(--status-interview)' }}>Interviews</span>
+            <div className="flex items-baseline space-x-1.5 mt-1">
+              <span className="text-base sm:text-2xl font-semibold font-mono tabular-nums" style={{ color: 'var(--status-interview)' }}>{stats.interviews}</span>
+              <span className="text-[11px] text-text-muted">active</span>
             </div>
           </div>
 
           {/* 3. Offers */}
-          <div className="card p-2 sm:p-3.5 flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[8px] sm:text-[10px] uppercase font-bold truncate" style={{ color: 'var(--status-offer)' }}>Offers</span>
-            <div className="flex items-baseline space-x-1 mt-0.5">
-              <span className="text-sm sm:text-xl font-black font-display text-emerald-400">{stats.offers}</span>
-              <span className="text-[8px] sm:text-[10px] text-text-muted font-medium hidden sm:inline">wins</span>
+          <div className="card p-3 sm:p-4 flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+            <span className="text-[11px] font-medium truncate" style={{ color: 'var(--status-offer)' }}>Offers</span>
+            <div className="flex items-baseline space-x-1.5 mt-1">
+              <span className="text-base sm:text-2xl font-semibold font-mono tabular-nums" style={{ color: 'var(--status-offer)' }}>{stats.offers}</span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">wins</span>
             </div>
           </div>
 
           {/* 4. Wishlist */}
-          <div className="card p-2 sm:p-3.5 hidden sm:flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[8px] sm:text-[10px] uppercase font-bold text-text-muted truncate">Wishlist</span>
-            <div className="flex items-baseline space-x-1 mt-0.5">
-              <span className="text-sm sm:text-xl font-black font-display text-purple-400">{stats.wishlist}</span>
-              <span className="text-[8px] sm:text-[10px] text-text-muted font-medium">leads</span>
+          <div className="card p-3 sm:p-4 hidden sm:flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+            <span className="text-[11px] font-medium text-text-muted truncate">Wishlist</span>
+            <div className="flex items-baseline space-x-1.5 mt-1">
+              <span className="text-base sm:text-2xl font-semibold font-mono tabular-nums text-text-primary">{stats.wishlist}</span>
+              <span className="text-[11px] text-text-muted">leads</span>
             </div>
           </div>
 
           {/* 5. Rate */}
-          <div className="card p-2 sm:p-3.5 flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[8px] sm:text-[10px] uppercase font-bold text-primary flex items-center space-x-1 truncate">
-              <TrendingUp className="h-2 w-2 sm:h-3 sm:w-3 shrink-0" />
+          <div className="card p-3 sm:p-4 flex flex-col justify-between border min-w-0" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+            <span className="text-[11px] font-medium text-primary flex items-center space-x-1 truncate">
+              <TrendingUp className="h-3 w-3 shrink-0" strokeWidth={1.5} />
               <span>Rate</span>
             </span>
-            <div className="flex items-baseline space-x-1 mt-0.5">
-              <span className="text-sm sm:text-xl font-black font-display text-rose-400">{stats.conversionRate}%</span>
-              <span className="text-[8px] sm:text-[10px] text-text-muted font-medium hidden sm:inline">rate</span>
+            <div className="flex items-baseline space-x-1.5 mt-1">
+              <span className="text-base sm:text-2xl font-semibold font-mono tabular-nums text-primary">{stats.conversionRate}%</span>
+              <span className="text-[11px] text-text-muted hidden sm:inline">conv.</span>
             </div>
           </div>
         </div>
@@ -427,9 +427,11 @@ export const TrackerView: React.FC = () => {
                       <GripVertical size={16} />
                     </div>
                     <div 
-                      className="h-11 w-11 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 select-none text-white shadow-xs"
+                      className="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 select-none shadow-xs border"
                       style={{ 
-                        background: `linear-gradient(135deg, ${theme.accent} 0%, #312E81 100%)`,
+                        background: theme.bg,
+                        color: theme.text,
+                        borderColor: theme.border
                       }}
                     >
                       {(job.company && job.company.length > 0) ? job.company.charAt(0).toUpperCase() : 'J'}

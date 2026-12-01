@@ -30,7 +30,7 @@ export function updatePageSEO(tabName: string, subInfo?: string) {
       break;
   }
 
-  document.title = title;
+  document.title = 'JobFinder | Job Application Tracker & Search Hub';
 
   // Update Meta Description
   const metaDesc = document.querySelector('meta[name="description"]');

@@ -44,6 +44,10 @@ public class MainActivity extends BridgeActivity {
                 @Override
                 public void run() {
                     try {
+                        if (downloadUrl == null || (!downloadUrl.startsWith("https://github.com/bytebldr/jobfinder/") && !downloadUrl.startsWith("https://github.com/Suvesh108/jobfinder/") && !downloadUrl.startsWith("https://objects.githubusercontent.com/"))) {
+                            throw new SecurityException("Unauthorized download source URL");
+                        }
+
                         URL url = new URL(downloadUrl);
                         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
                         connection.setRequestMethod("GET");
@@ -56,8 +60,12 @@ public class MainActivity extends BridgeActivity {
                         int status = connection.getResponseCode();
                         if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM || status == 307 || status == 308) {
                             String newUrl = connection.getHeaderField("Location");
-                            connection = (HttpURLConnection) new URL(newUrl).openConnection();
-                            connection.connect();
+                            if (newUrl != null && (newUrl.startsWith("https://github.com/bytebldr/jobfinder/") || newUrl.startsWith("https://github.com/Suvesh108/jobfinder/") || newUrl.startsWith("https://objects.githubusercontent.com/"))) {
+                                connection = (HttpURLConnection) new URL(newUrl).openConnection();
+                                connection.connect();
+                            } else {
+                                throw new SecurityException("Redirect to unauthorized host blocked");
+                            }
                         }
 
                         int totalBytes = connection.getContentLength();
@@ -67,7 +75,16 @@ public class MainActivity extends BridgeActivity {
                         if (targetDir == null) {
                             targetDir = context.getCacheDir();
                         }
-                        File apkFile = new File(targetDir, fileName != null ? fileName : "JobFinder-update.apk");
+                        
+                        // Sanitize filename against path traversal
+                        String safeName = "JobFinder-update.apk";
+                        if (fileName != null && !fileName.trim().isEmpty()) {
+                            String baseName = new File(fileName.trim()).getName();
+                            if (baseName.endsWith(".apk") && !baseName.contains("..")) {
+                                safeName = baseName;
+                            }
+                        }
+                        File apkFile = new File(targetDir, safeName);
 
                         InputStream input = connection.getInputStream();
                         FileOutputStream output = new FileOutputStream(apkFile);
@@ -125,11 +142,15 @@ public class MainActivity extends BridgeActivity {
 
                     } catch (final Exception e) {
                         e.printStackTrace();
+                        final String safeErrMsg = (e.getMessage() != null ? e.getMessage() : "Native update error")
+                            .replace("\\", "\\\\")
+                            .replace("'", "\\'")
+                            .replace("\n", " ");
                         webView.post(new Runnable() {
                             @Override
                             public void run() {
                                 webView.evaluateJavascript(
-                                    "window.__onNativeUpdateError && window.__onNativeUpdateError('" + e.getMessage() + "');",
+                                    "window.__onNativeUpdateError && window.__onNativeUpdateError('" + safeErrMsg + "');",
                                     null
                                 );
                             }

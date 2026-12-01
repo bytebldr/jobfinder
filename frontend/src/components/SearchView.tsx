@@ -223,20 +223,20 @@ interface FilterOption {
 }
 
 const DATE_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'All Dates' },
-  { value: '24h', label: '🟢 Past 24 Hours' },
-  { value: '3d', label: 'Past 3 Days' },
-  { value: '7d', label: 'Past 7 Days (1 Week)' },
-  { value: '14d', label: 'Past 14 Days' },
-  { value: '30d', label: 'Past 30 Days' },
+  { value: 'all', label: 'All dates' },
+  { value: '24h', label: 'Past 24 hours' },
+  { value: '3d', label: 'Past 3 days' },
+  { value: '7d', label: 'Past 7 days' },
+  { value: '14d', label: 'Past 14 days' },
+  { value: '30d', label: 'Past 30 days' },
 ];
 
 const EXPERIENCE_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'All Experience' },
-  { value: 'fresher', label: '🌱 Fresher (0-1 yrs)' },
-  { value: 'junior', label: '⚡ Junior (1-3 yrs)' },
-  { value: 'mid', label: '💼 Mid-Level (3-5 yrs)' },
-  { value: 'senior', label: '👑 Senior (5+ yrs)' },
+  { value: 'all', label: 'All experience' },
+  { value: 'fresher', label: 'Fresher (0-1 yrs)' },
+  { value: 'junior', label: 'Junior (1-3 yrs)' },
+  { value: 'mid', label: 'Mid-level (3-5 yrs)' },
+  { value: 'senior', label: 'Senior (5+ yrs)' },
 ];
 
 const WORK_MODE_OPTIONS: FilterOption[] = [
@@ -818,7 +818,7 @@ export const SearchView: React.FC = () => {
     }
 
     const allAdapterIds = adapters.map(a => a.id);
-    const effectiveEnabled = (enabledAdapters && enabledAdapters.length >= 7) ? enabledAdapters : allAdapterIds;
+    const effectiveEnabled = (enabledAdapters && enabledAdapters.length >= 1) ? enabledAdapters : allAdapterIds;
     const activeAdapters = adapters.filter(a => effectiveEnabled.includes(a.id));
     if (activeAdapters.length === 0) {
       alert('Please enable at least one Search Source in the Settings tab to search for jobs.');
@@ -833,7 +833,7 @@ export const SearchView: React.FC = () => {
     setSourceCounts({});
         setSearchProgress(10);
     // Keep unified view // Redirect to dedicated results page
-    setLoadingPhase(`Scanning across ${activeAdapters.length} active platforms...`);
+    setLoadingPhase(`Scanning across ${activeAdapters.length} direct ATS career engines...`);
 
     // Check cache (Bypass if rescanning)
     if (isRescan) {
@@ -924,31 +924,31 @@ export const SearchView: React.FC = () => {
             HERO COMMAND CENTER: SEARCH BAR & PRESET FILTERS
             ══════════════════════════════════════════════════════════════ */}
         <div 
-          className="card p-6 space-y-5 shadow-2xl border transition-all duration-300 relative overflow-visible z-30"
+          className="card p-6 space-y-5 border transition-all duration-300 relative overflow-visible z-30"
           style={{
             background: 'var(--bg-card)',
-            borderColor: jobMode === 'tech' ? 'rgba(6, 182, 212, 0.35)' : 'rgba(245, 158, 11, 0.35)',
-            boxShadow: '0 20px 45px -10px rgba(0, 0, 0, 0.45), 0 0 25px rgba(6, 182, 212, 0.08)'
+            borderColor: 'var(--border-default)',
+            boxShadow: 'var(--card-shadow)'
           }}
         >
           {/* Top Row: Title & Target Industry Toggle */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-1">
             <div className="flex items-center space-x-2.5">
-              <div className="p-2 rounded-xl bg-cyan-500/15 text-cyan-400">
+              <div className="p-2 rounded-xl border" style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)', color: 'var(--accent-primary)' }}>
                 <Search size={18} />
               </div>
               <div>
-                <h2 className="text-sm sm:text-base font-bold text-text-primary font-display">
-                  Global Job Search &amp; Aggregator
+                <h2 className="text-sm sm:text-base font-bold text-text-primary font-display tracking-tight">
+                  Direct-to-Company Job Search
                 </h2>
                 <p className="text-[11px] text-text-muted">
-                  Scrapes Naukri, Indeed, LinkedIn, Instahyre, Internshala, Shine &amp; more in parallel
+                  Queries Greenhouse, Ashby HQ, Lever, SmartRecruiters &amp; Workday CX across 3,197+ employers
                 </p>
               </div>
             </div>
 
             {/* Tech vs Non-Tech Segmented Toggle */}
-            <div className="flex p-1 rounded-xl border relative select-none w-full sm:w-72" style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}>
+            <div className="flex p-1 rounded-xl border relative select-none w-full sm:w-72 shadow-xs" style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)', boxShadow: 'var(--shadow-rim)' }}>
               <div 
                 className="absolute top-1 bottom-1 rounded-lg transition-all duration-200"
                 style={{
@@ -965,16 +965,16 @@ export const SearchView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setJobMode('tech')}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-lg relative z-10 transition-colors cursor-pointer ${jobMode === 'tech' ? 'text-primary font-extrabold' : 'text-text-muted'}`}
+                className={`flex-1 py-1.5 text-xs font-medium rounded-lg relative z-10 transition-colors cursor-pointer ${jobMode === 'tech' ? 'text-text-primary font-semibold' : 'text-text-muted'}`}
               >
-                ⚡ Tech &amp; Engineering
+                Tech &amp; Engineering
               </button>
               <button
                 type="button"
                 onClick={() => setJobMode('nontech')}
-                className={`flex-1 py-1.5 text-xs font-bold rounded-lg relative z-10 transition-colors cursor-pointer ${jobMode === 'nontech' ? 'text-amber-500 font-extrabold' : 'text-text-muted'}`}
+                className={`flex-1 py-1.5 text-xs font-medium rounded-lg relative z-10 transition-colors cursor-pointer ${jobMode === 'nontech' ? 'text-text-primary font-semibold' : 'text-text-muted'}`}
               >
-                💼 Business &amp; Ops
+                Business &amp; Ops
               </button>
             </div>
           </div>
@@ -1006,11 +1006,7 @@ export const SearchView: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`px-6 py-2.5 text-xs font-bold flex items-center justify-center space-x-2 shrink-0 h-12 cursor-pointer shadow-lg transition-all rounded-xl ${
-                  isRescan
-                    ? 'btn-primary bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500'
-                    : 'btn-primary'
-                }`}
+                className="btn-primary px-6 py-2.5 text-xs font-bold flex items-center justify-center space-x-2 shrink-0 h-12 cursor-pointer shadow-md active:scale-95"
               >
                 {isLoading ? (
                   <RotateCw className="h-4 w-4 animate-spin" />
@@ -1073,13 +1069,13 @@ export const SearchView: React.FC = () => {
 
           {/* Quick Preset Filter Chips */}
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
-            <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider mr-1">Popular:</span>
+            <span className="text-xs font-medium text-text-muted mr-1">Popular:</span>
             {[
-              { label: '🌐 Remote Only', role: 'Software Engineer / Full Stack Developer', loc: 'Remote' },
-              { label: '📍 Bengaluru Tech Hub', role: 'Software Engineer / Full Stack Developer', loc: 'Bengaluru, Karnataka' },
-              { label: '🛠️ Technical Support', role: 'Technical Support / IT Support Specialist', loc: 'India (Remote)' },
-              { label: '🎓 Fresher Friendly', role: 'Frontend / React / Angular Developer', loc: 'Remote' },
-              { label: '📍 Pune', role: 'Backend / Node.js / Java / Python Developer', loc: 'Pune, Maharashtra' }
+              { label: 'Remote Only', role: 'Software Engineer / Full Stack Developer', loc: 'Remote' },
+              { label: 'Bengaluru Tech Hub', role: 'Software Engineer / Full Stack Developer', loc: 'Bengaluru, Karnataka' },
+              { label: 'Technical Support', role: 'Technical Support / IT Support Specialist', loc: 'India (Remote)' },
+              { label: 'Fresher Friendly', role: 'Frontend / React / Angular Developer', loc: 'Remote' },
+              { label: 'Pune', role: 'Backend / Node.js / Java / Python Developer', loc: 'Pune, Maharashtra' }
             ].map((preset, idx) => (
               <button
                 key={idx}
@@ -1089,7 +1085,7 @@ export const SearchView: React.FC = () => {
                   setLocQuery(preset.loc);
                   handleSearch();
                 }}
-                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border text-text-muted hover:text-cyan-400 hover:border-cyan-500/40 transition-all cursor-pointer select-none"
+                className="text-xs font-medium px-2.5 py-1 rounded-lg border text-text-secondary hover:text-text-primary hover:border-primary/40 transition-colors cursor-pointer select-none"
                 style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
               >
                 {preset.label}
@@ -1105,16 +1101,16 @@ export const SearchView: React.FC = () => {
           <div className="card p-5 space-y-3.5 border animate-fade-in" style={{ borderColor: 'var(--border-subtle)', background: 'var(--bg-surface)' }}>
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center space-x-3">
-                <div className="p-2 rounded-xl bg-cyan-500/20 text-cyan-400 shadow-xs">
-                  <Clock className="h-5 w-5 animate-spin" />
+                <div className="p-2 rounded-lg bg-primary/10 text-primary">
+                  <Clock className="h-4 w-4 animate-spin" strokeWidth={1.5} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-text-primary font-display">
-                      Scanning Job Portals
+                    <span className="text-xs font-semibold text-text-primary font-display">
+                      Scanning Company Career Portals
                     </span>
-                    <span className="text-xs font-bold text-cyan-400 tabular-nums">
-                      ({searchProgress}%)
+                    <span className="text-xs font-mono font-medium text-primary tabular-nums">
+                      {searchProgress}%
                     </span>
                   </div>
                   <span className="text-[11px] text-text-muted block mt-0.5">
@@ -1157,11 +1153,11 @@ export const SearchView: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-xs animate-pulse" />
-                  <h3 className="text-sm sm:text-base font-bold text-text-primary font-display">
-                    {isLoading ? 'Scanning Job Portals...' : 'Scan Complete!'}
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                  <h3 className="text-sm sm:text-base font-semibold text-text-primary font-display">
+                    {isLoading ? 'Scanning Company Portals' : 'Scan Complete'}
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                  <span className="px-2 py-0.5 rounded-md text-xs font-mono font-medium bg-primary/10 text-primary border border-primary/25 tabular-nums">
                     {untrackedResults.length} Jobs Discovered
                   </span>
                 </div>
@@ -1174,24 +1170,24 @@ export const SearchView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setActiveTab('found_jobs')}
-                className="btn-primary text-xs sm:text-sm px-5 py-2.5 flex items-center justify-center space-x-2 font-bold cursor-pointer shadow-lg hover:scale-105 transition-all shrink-0"
+                className="btn-primary text-xs sm:text-sm px-4 py-2 flex items-center justify-center space-x-2 font-medium cursor-pointer shrink-0"
               >
                 <span>View {untrackedResults.length} Found Jobs</span>
-                <ExternalLink size={14} />
+                <ExternalLink size={14} strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Platform Source Breakdown Badges */}
             <div className="pt-3 border-t flex flex-wrap items-center gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
-              <span className="text-[10px] font-bold text-text-muted uppercase tracking-wider mr-1">Portal Radar:</span>
+              <span className="text-xs font-medium text-text-muted mr-1">ATS Engines:</span>
               {Object.entries(sourceCounts).map(([src, count]) => (
                 <span 
                   key={src} 
-                  className="px-2.5 py-1 rounded-xl border text-xs font-semibold flex items-center space-x-1.5"
+                  className="px-2.5 py-1 rounded-lg border text-xs font-medium flex items-center space-x-1.5"
                   style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
                 >
                   <span className="text-text-secondary">{src}:</span>
-                  <strong className="text-cyan-400">{count}</strong>
+                  <strong className="text-primary font-mono tabular-nums">{count}</strong>
                 </span>
               ))}
             </div>
@@ -1204,15 +1200,15 @@ export const SearchView: React.FC = () => {
         <div className="card p-6 space-y-4 border" style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center justify-between flex-wrap gap-2 pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
             <div>
-              <h3 className="text-sm font-bold text-text-primary font-display flex items-center gap-2">
-                <Briefcase className="h-4 w-4 text-cyan-400" />
+              <h3 className="text-sm font-semibold text-text-primary font-display flex items-center gap-2">
+                <Briefcase className="h-4 w-4 text-text-secondary" strokeWidth={1.5} />
                 <span>Explore Roles by Technical Category</span>
               </h3>
-              <p className="text-[11px] text-text-muted mt-0.5">
+              <p className="text-xs text-text-muted mt-0.5">
                 Click any role pill to add it to your search criteria.
               </p>
             </div>
-            <span className="text-xs font-bold text-cyan-400 px-3 py-1 rounded-full border bg-cyan-500/10 border-cyan-500/20">
+            <span className="text-xs font-mono font-medium text-primary px-2.5 py-1 rounded-md border bg-primary/10 border-primary/25 tabular-nums">
               {selectedRoles.length} Roles Active
             </span>
           </div>
@@ -1225,11 +1221,11 @@ export const SearchView: React.FC = () => {
               return (
                 <div
                   key={group.group}
-                  className="p-4 rounded-xl border space-y-2.5 transition-all hover:border-cyan-500/30"
+                  className="p-4 rounded-xl border space-y-2.5 transition-colors hover:border-border-default"
                   style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}
                 >
                   <div className="flex items-center justify-between gap-2 pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
-                    <span className="text-xs font-bold text-text-primary truncate font-display">
+                    <span className="text-xs font-semibold text-text-primary truncate font-display">
                       {group.group}
                     </span>
                     <button
@@ -1241,7 +1237,7 @@ export const SearchView: React.FC = () => {
                           setSelectedRoles(prev => Array.from(new Set([...prev, ...group.items])));
                         }
                       }}
-                      className="text-[10px] font-bold text-cyan-400 hover:underline px-2 py-0.5 rounded-md cursor-pointer shrink-0"
+                      className="text-[11px] font-medium text-primary hover:underline px-2 py-0.5 rounded-md cursor-pointer shrink-0"
                       style={{ background: 'var(--sidebar-item-active)' }}
                     >
                       {isAllSectionSelected ? 'Deselect' : 'Select All'}
@@ -1256,7 +1252,7 @@ export const SearchView: React.FC = () => {
                           key={item}
                           type="button"
                           onClick={() => handleRoleToggle(item)}
-                          className="text-xs font-semibold px-2.5 py-1 rounded-xl transition-all duration-150 cursor-pointer flex items-center gap-1.5 border"
+                          className="text-xs font-medium px-2.5 py-1 rounded-lg transition-colors cursor-pointer flex items-center gap-1.5 border"
                           style={{
                             background: isSelected
                               ? 'var(--sidebar-item-active)'
@@ -1270,7 +1266,7 @@ export const SearchView: React.FC = () => {
                           }}
                         >
                           <span>{item}</span>
-                          <span className={`text-[10px] font-bold ${isSelected ? 'text-cyan-400' : 'opacity-40'}`}>
+                          <span className={`text-[11px] font-mono ${isSelected ? 'text-primary' : 'opacity-40'}`}>
                             {isSelected ? '✓' : '+'}
                           </span>
                         </button>

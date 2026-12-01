@@ -10,4 +10,4 @@ Allow: /settings
 # Crawl-Delay & Sitemaps
 Crawl-delay: 1
 Sitemap: https://jobfinder.suvesh.dev/sitemap.xml
-Sitemap: https://suvesh108.github.io/jobfinder/sitemap.xml
+Sitemap: https://bytebldr.github.io/jobfinder/sitemap.xml

@@ -81,24 +81,21 @@ jobs:
         with:
           name: JobFinder ${{ github.ref_name }}
           body: |
-            ## 🚀 JobFinder ${{ github.ref_name }} — Autonomous Multi-Portal Job Finder & ATS Resume Studio
+            ## JobFinder ${{ github.ref_name }} — Direct-to-Company Job Finder & ATS Resume Studio
 
-            📱 **Download & install** `JobFinder-${{ github.ref_name }}.apk` directly on Android.
-
-            ---
-
-            ### ✨ What's New in v2.1.4
-
-            * 🔍 **Android APK Job Discovery Fix**: Solved the issue where the Android APK was unable to find job listings.
-            * 🌐 **Multi-Tier Network Architecture & Native CapacitorHttp**: Added native HTTP bridge via CapacitorHttp to eliminate WebView CORS and Mixed Content restrictions on Android.
-            * 📡 **Custom Backend Server URL & Connectivity Controls**: Added a dedicated JobScrap server configuration card in Settings with 1-tap latency ping test, presets (Localhost, Android Emulator, Standalone), and connection status.
-            * 📦 **Zero-Config Standalone Discovery & Direct APIs**: Bundled 397 authentic verified job listings from Naukri, Indeed, LinkedIn, Internshala, Shine, Freshersworld, Apna, Glassdoor, and Instahyre, plus direct live Instahyre API integration so Android users immediately discover jobs even without running a local PC backend.
-            * 🔓 **Cleartext HTTP Permitted**: Enabled `android:usesCleartextTraffic="true"` in AndroidManifest.xml for seamless LAN PC connections (`http://192.168.x.x:8000`).
-            * 📱 **Settings Expand & Shrink Accordion**: Retained the smooth accordion system with full mobile responsiveness.
+            Download & install `JobFinder-${{ github.ref_name }}.apk` directly on Android.
 
             ---
 
-            ### 📦 Assets
+            ### What's New in ${{ github.ref_name }}
+
+            * **JobScrap v0.5.0-alpha Direct-to-Company ATS Engine**: Queries official corporate career portals directly across Greenhouse, Ashby HQ, Lever, SmartRecruiters, and Workday CX (`3,197+` pre-indexed employers with SQLite FTS5 BM25).
+            * **Astryx + Graphite UI/UX Overhaul**: Rebuilt with `@astryxdesign/core`, Plus Jakarta Sans + JetBrains Mono typography, and dual Dark/Light Graphite themes.
+            * **Native Android & Desktop Support**: CapacitorHttp bridge, custom backend URL controls, and standalone offline dataset fallback.
+
+            ---
+
+            ### Assets
             * `JobFinder-${{ github.ref_name }}.apk` — Android direct install package
           draft: false
           prerelease: false

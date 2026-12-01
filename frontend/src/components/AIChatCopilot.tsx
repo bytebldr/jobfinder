@@ -190,26 +190,18 @@ Ask me to **tailor your resume**, **generate ATS bullets**, or **check missing s
           <button
             type="button"
             onClick={() => setIsOpen(true)}
-            className={`group relative w-14 h-14 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 hover:scale-110 cursor-pointer ${
-              isDragOver ? 'scale-125 ring-4 ring-cyan-400 animate-bounce' : ''
+            className={`group relative w-13 h-13 rounded-2xl flex items-center justify-center shadow-xl border transition-all duration-200 cursor-pointer active:scale-[0.95] bg-surface-raised text-primary border-border-subtle hover:border-primary/40 shadow-rim ${
+              isDragOver ? 'scale-110 ring-2 ring-primary border-primary animate-pulse' : ''
             }`}
-            style={{
-              background: 'linear-gradient(135deg, #06B6D4 0%, #3B82F6 50%, #8B5CF6 100%)',
-              boxShadow: isDragOver ? '0 0 30px rgba(6, 182, 212, 0.8)' : '0 8px 25px rgba(6, 182, 212, 0.45)',
-            }}
             title="Open AI Resume Copilot (Drop Jobs Here)"
           >
-            {/* Pulsing ring */}
-            <span className="absolute -inset-1 rounded-full bg-cyan-400 opacity-40 animate-ping pointer-events-none" />
-            
-            <Sparkles className="h-6 w-6 text-white drop-shadow-md transition-transform group-hover:rotate-12" />
+            <Sparkles className="h-5 w-5 text-primary transition-transform duration-300 group-hover:rotate-12" />
 
             {/* Hover Tooltip */}
             <span 
-              className="absolute right-16 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xl border"
-              style={{ background: 'var(--bg-surface-raised)', color: 'var(--text-primary)', borderColor: 'var(--border-subtle)' }}
+              className="absolute right-16 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-xl border bg-surface-raised text-text-primary border-border-subtle"
             >
-              {isDragOver ? '📥 Drop to Tailor Resume!' : '✨ AI Resume Copilot'}
+              {isDragOver ? '📥 Drop to Tailor Resume' : 'AI Resume Copilot'}
             </span>
           </button>
         ) : null}
@@ -225,43 +217,34 @@ Ask me to **tailor your resume**, **generate ATS bullets**, or **check missing s
           }}
           onDragLeave={() => setIsDragOver(false)}
           onDrop={handleDrop}
-          className={`flex flex-col rounded-2xl border shadow-2xl overflow-hidden animate-fade-in transition-all duration-200 ${
+          className={`flex flex-col rounded-2xl border shadow-2xl overflow-hidden animate-fade-in transition-all duration-200 bg-surface-base/95 backdrop-blur-xl border-border-subtle shadow-rim ${
             isExpanded ? 'w-[580px] h-[720px] max-w-[94vw] max-h-[90vh]' : 'w-[calc(100vw-32px)] sm:w-[420px] h-[75vh] sm:h-[560px] max-w-full max-h-[85vh] bottom-20 sm:bottom-6 right-4 sm:right-6'
-          } ${isDragOver ? 'ring-2 ring-cyan-400' : ''}`}
+          } ${isDragOver ? 'ring-2 ring-primary border-primary' : ''}`}
           style={{
-            
             left: 'auto',
             zIndex: 999,
-            background: 'var(--bg-surface)',
-            borderColor: isDragOver ? '#06B6D4' : 'var(--border-subtle)',
-            backdropFilter: 'blur(20px)',
-            boxShadow: '0 20px 50px rgba(0, 0, 0, 0.55)',
           }}
         >
           {/* Drag Overlay */}
           {isDragOver && (
-            <div className="absolute inset-0 z-50 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-fade-in border-2 border-dashed border-cyan-400 rounded-2xl m-2 pointer-events-none">
-              <FileDown className="h-12 w-12 text-cyan-400 animate-bounce mb-3" />
-              <h4 className="text-sm font-bold text-white font-display">Drop Application Here</h4>
-              <p className="text-xs text-cyan-200 mt-1">AI Copilot will automatically analyze and tailor your resume for this role!</p>
+            <div className="absolute inset-0 z-50 bg-surface-base/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-fade-in border-2 border-dashed border-primary rounded-2xl m-2 pointer-events-none">
+              <FileDown className="h-12 w-12 text-primary animate-bounce mb-3" />
+              <h4 className="text-sm font-bold text-text-primary">Drop Application Here</h4>
+              <p className="text-xs text-text-muted mt-1">AI Copilot will automatically analyze and tailor your resume for this role.</p>
             </div>
           )}
 
           {/* Header */}
           <div 
-            className="p-3.5 px-4 flex items-center justify-between border-b shrink-0 select-none"
-            style={{ 
-              background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(139, 92, 246, 0.12) 100%)',
-              borderColor: 'var(--border-subtle)' 
-            }}
+            className="p-3.5 px-4 flex items-center justify-between border-b shrink-0 select-none bg-surface-raised border-border-subtle"
           >
             <div className="flex items-center space-x-2.5">
-              <div className="p-1.5 rounded-lg bg-cyan-500/20 text-cyan-400">
+              <div className="p-1.5 rounded-lg bg-primary/10 text-primary border border-primary/20">
                 <Sparkles size={16} />
               </div>
               <div>
                 <div className="flex items-center space-x-2">
-                  <h3 className="text-xs font-bold text-text-primary font-display">AI Resume Copilot</h3>
+                  <h3 className="text-xs font-bold text-text-primary tracking-tight">AI Resume Copilot</h3>
                   {isAIConnected ? (
                     <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center space-x-1">
                       <CheckCircle2 size={10} />
@@ -340,13 +323,9 @@ Ask me to **tailor your resume**, **generate ATS bullets**, or **check missing s
                   <div 
                     className={`max-w-[85%] p-3 rounded-2xl text-xs leading-relaxed shadow-sm ${
                       isUser 
-                        ? 'bg-primary text-white rounded-tr-none' 
-                        : 'border rounded-tl-none text-text-primary'
+                        ? 'bg-primary text-slate-950 font-medium rounded-tr-none' 
+                        : 'border rounded-tl-none text-text-primary bg-surface border-border-subtle shadow-rim'
                     }`}
-                    style={{
-                      background: isUser ? 'linear-gradient(135deg, #06B6D4 0%, #2563EB 100%)' : 'var(--bg-surface)',
-                      borderColor: isUser ? 'transparent' : 'var(--border-subtle)'
-                    }}
                   >
                     <div className="whitespace-pre-wrap font-sans space-y-2">
                       {msg.text}
@@ -400,23 +379,23 @@ Ask me to **tailor your resume**, **generate ATS bullets**, or **check missing s
               <button
                 type="button"
                 onClick={handleGoToSettings}
-                className="text-[10px] px-2.5 py-1 rounded-lg border font-bold text-amber-400 border-amber-500/40 hover:bg-amber-500/10 flex items-center space-x-1 transition-all cursor-pointer"
+                className="text-xs px-2.5 py-1 rounded-lg border font-medium text-amber-500 border-amber-500/30 hover:bg-amber-500/10 flex items-center space-x-1.5 transition-colors cursor-pointer"
               >
-                <Settings size={11} />
-                <span>⚙️ Connect AI API in Settings</span>
+                <Settings size={12} strokeWidth={1.5} />
+                <span>Connect AI API in Settings</span>
               </button>
             ) : (
               [
-                { label: '🎯 Tailor Resume for Job', query: 'Tailor my resume specifically for this selected job posting and optimize summary and skills.' },
-                { label: '✨ Enhance Bullets', query: 'Rewrite my experience and project bullets with strong action verbs and quantifiable metrics.' },
-                { label: '📊 ATS Keyword Check', query: 'Analyze the skill gaps between my profile and the selected job description.' },
-                { label: '📄 View ATS Resume', action: () => setActiveTab('profile') }
+                { label: 'Tailor Resume for Job', query: 'Tailor my resume specifically for this selected job posting and optimize summary and skills.' },
+                { label: 'Enhance Bullets', query: 'Rewrite my experience and project bullets with strong action verbs and quantifiable metrics.' },
+                { label: 'ATS Keyword Check', query: 'Analyze the skill gaps between my profile and the selected job description.' },
+                { label: 'View ATS Resume', action: () => setActiveTab('profile') }
               ].map((chip, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => chip.action ? chip.action() : handleSendMessage(chip.query)}
-                  className="text-[10px] px-2.5 py-1 rounded-lg border font-semibold text-text-muted hover:text-cyan-400 hover:border-cyan-500/40 transition-all cursor-pointer whitespace-nowrap"
+                  className="text-xs px-2.5 py-1 rounded-lg border font-medium text-text-secondary hover:text-text-primary hover:border-border-default transition-colors cursor-pointer whitespace-nowrap"
                   style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
                 >
                   {chip.label}

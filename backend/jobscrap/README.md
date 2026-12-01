@@ -1,177 +1,333 @@
-# JobScrap — Ultimate Python Job Scraper & Aggregator
+# JobScrap
 
-<p align="center">
-  <strong>The high-performance, open-source Python Job Scraper & Aggregator for India & Global tech hiring.</strong><br>
-  <em>Direct JSON APIs, TLS Fingerprint Bypass, Smart Jaccard Deduplication, and Autonomous Dead-Link Removal.</em>
-</p>
+**Autonomous Direct-to-Company Career & ATS Job Extraction Engine**
 
-<p align="center">
-  <a href="https://github.com/Suvesh108/jobscrap/releases/tag/v0.4"><img src="https://img.shields.io/badge/Release-v0.4-blue.svg" alt="Release v0.4" /></a>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-brightgreen.svg" alt="Python Version" />
-  <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License" />
-  <img src="https://img.shields.io/badge/Portals-9%20Sources-orange.svg" alt="Portals" />
-  <img src="https://img.shields.io/badge/Anti--Bot-TLS%20Bypass-purple.svg" alt="TLS Bypass" />
-</p>
+`v0.5.0-alpha` &middot; Python 3.10+ &middot; MIT License &middot; Active Development
+
+> **Development Status**
+> JobScrap is currently in active development (`v0.5.0-alpha`). Public interfaces, CLI flags, and catalog schemas may evolve as new career engines and synchronization features are added.
 
 ---
 
-## 📖 About JobScrap
+## Overview
 
-**JobScrap** is the most complete, modern, and autonomous **Python job scraper and aggregator** built to ingest, normalize, and validate job postings from the top hiring platforms without fragile dependencies or expensive commercial APIs.
+**JobScrap** is a standalone Python library, CLI, and REST API for extracting active job openings directly from official corporate career portals.
 
-Unlike generic scrapers that only dump raw un-deduplicated CSVs, **JobScrap** is a self-contained aggregation pipeline that handles the full job lifecycle:
-1. **Multi-Source Scraping**: Scrapes 9 major hiring portals with zero third-party scraper wrappers.
-2. **TLS Fingerprint Bypass**: Emulates genuine browser TLS signatures (JA3, JA4, cipher suites, HTTP/2 frames) to bypass Cloudflare Turnstile and anti-scraping firewalls.
-3. **Cross-Board Jaccard Deduplication**: Detects and links identical job postings across multiple boards using token similarity (`0.75`).
-4. **Dead-Link Auto-Purge & Soft-404 Detection**: Regularly audits job links with asynchronous requests, detecting 404s and stealth redirects (e.g. Naukri `?expJD=true`), auto-purging dead postings.
-5. **REST API & Autonomous Daemon**: Serves data through a built-in FastAPI backend (`GET /search`, `GET /jobs`, `GET /stats`) and runs 24/7 background cron loops.
+Instead of scraping third-party job boards that introduce multi-day delays, expired listings, and tracking redirects, JobScrap communicates directly with the Applicant Tracking System (ATS) APIs powering corporate career pages. Every returned job links directly to the employer's official application form.
 
----
-
-## 🚀 Release v0.4 Highlights
-
-- 🌐 **All 9 Platforms Synchronized**: Guaranteed parallel execution across Naukri, Instahyre, Internshala, Shine, Freshersworld, Apna, Indeed, LinkedIn, and Glassdoor without silent omissions.
-- ⚡ **Auto-Adapter Hydration**: Auto-merges and enables all 9 platforms so legacy browser storage states never restrict searches to only 2 boards.
-- 🛡️ **Race-Condition-Free Streaming**: Robust `Promise.allSettled` execution ensuring all platform streams complete and populate live job links.
-- 🚫 **Zero Mock Guarantee**: Completely removed legacy fake mock URL generators across the entire system.
-
----
-
-## 🌐 Supported Job Portals & Scraping Methods
-
-| Job Portal | Tier | Scraping Method | Anti-Bot Bypass |
-|---|:---:|---|---|
-| **Naukri** | Tier 1/2 | Native Windows Edge via Playwright | Bypasses client-side React rendering & reCAPTCHA with zero binary downloads |
-| **LinkedIn** | Tier 3 | Public Guest Search API | Direct HTTP, no login credentials required |
-| **Indeed India** | Tier 2 | Server-Rendered Mobile Engine | Safari 17 TLS fingerprint bypass via `curl_cffi` |
-| **Glassdoor** | Tier 3 | Server-Rendered HTML Scraper | Chrome 124 TLS fingerprint bypass (solves Cloudflare blocks) |
-| **Instahyre** | Tier 1 | Direct JSON Search API (`/api/v1/job_search/`) | High-speed direct JSON ingestion |
-| **Internshala** | Tier 1/2 | Server-Rendered HTML Scraper | Fresher & internship focus with salary parsing |
-| **Shine.com** | Tier 2 | Next.js SSR JSON (`__NEXT_DATA__`) | Structured JSON extraction directly from page payload |
-| **Freshersworld** | Tier 2 | Server-Rendered HTML Scraper | Entry-level & graduate job vacancy coverage |
-| **Apna** | Tier 2 | Server-Rendered HTML Scraper | Blue-collar & Tier 2/3 city job coverage with salary normalization |
+```
++------------------------------------------------------------------------+
+|                        JobScrap v0.5 Architecture                      |
++------------------------------------------------------------------------+
+                                    |
+        +---------------------------+---------------------------+
+        v                           v                           v
++---------------+           +---------------+           +---------------+
+|  Greenhouse   |           |   Ashby HQ    |           |     Lever     |
+|  Board JSON   |           |    GraphQL    |           |  Postings v0  |
++---------------+           +---------------+           +---------------+
+        |                           |                           |
+        +---------------------------+---------------------------+
+                                    |
+        +---------------------------+---------------------------+
+        v                           v                           v
++---------------+           +---------------+           +---------------+
+|SmartRecruiters|           |  Workday CX   |           | Auto-Resolver |
+| Paginated v1  |           | Paginated CX  |           | Domain Probe  |
++---------------+           +---------------+           +---------------+
+                                    |
+                                    v
++------------------------------------------------------------------------+
+|   3,197+ Pre-Indexed Employers (SQLite FTS5)  -->  JobStore (jobs.db)  |
+|   Filter Engine (JobFilter)  |  Incremental New-Job & Closed Diffing   |
++------------------------------------------------------------------------+
+```
 
 ---
 
-## ⚡ JobScrap vs. JobSpy
+## Core Capabilities
 
-| Feature | JobSpy | JobScrap (This Project) |
-|---|:---:|:---:|
-| **India Platform Coverage** | ❌ Poor (Naukri frequently broken; no Instahyre, Internshala, Shine, Apna, Freshersworld) | ✅ **Complete** (All 9 major Indian & global hiring portals) |
-| **Anti-Bot TLS Fingerprinting** | ⚠️ Partial (`curl-cffi` on limited sources) | ✅ **Full** (`curl_cffi` Chrome124/Safari17 + Native Edge for React portals) |
-| **Cross-Portal Deduplication** | ❌ None (Returns raw duplicates) | ✅ **Built-in** (Token Jaccard similarity `0.75` with candidate pre-filtering) |
-| **Dead-Link Removal** | ❌ None (Expired URLs remain in output forever) | ✅ **Autonomous** (Background async worker auto-purging 404/410 links) |
-| **Persistence Layer** | ❌ In-memory pandas DataFrame only | ✅ **Server-side SQLite** with WAL mode and conflict upserts |
-| **Built-in REST API** | ❌ None | ✅ **FastAPI server** with search, pagination, and export |
-| **Autonomous Scheduling** | ❌ None (Requires external wrapper) | ✅ **Built-in asyncio daemon** ([scheduler.py](scheduler.py)) |
+1. **Direct-to-Company Ingestion**: Queries native JSON and GraphQL APIs across Greenhouse, Ashby HQ, Lever, SmartRecruiters, and Workday CX with sub-second response times.
+2. **Incremental Sync & New-Job Detection**: Tracks job state in a local SQLite WAL store (`jobs.db`), automatically identifying newly opened roles (`new_jobs`) and marking removed postings as `closed`.
+3. **Structured Filtering (`JobFilter`)**: Pre-filters target companies by `industry`, `tier`, `ats_type`, or `company_tags` before making network calls, and filters openings by `keywords`, `exclude_keywords`, `locations`, `is_remote`, `job_type`, `min_salary_inr`, and `posted_after`.
+4. **Master Employer Directory**: Includes 3,197+ verified corporate profiles indexed with SQLite FTS5 BM25 full-text search across startups, enterprises, IT services, banking, healthcare, and global capability centers.
+5. **Autonomous Career Resolver**: Fingerprints unlisted company domains to detect their underlying ATS engine and board identifier automatically.
+6. **Jaccard Deduplication**: Clusters overlapping postings across departments using token Jaccard similarity (`0.75`).
 
 ---
 
-## 🚀 Quickstart & Installation
+## Supported Career Engines
 
-### 1. Installation
+| Engine | Protocol | Pagination | Latency |
+|---|---|---|---|
+| **Greenhouse** | Board JSON API | Full board | < 300 ms |
+| **Ashby HQ** | GraphQL (`ApiJobBoardWithTeams`) | Full board + team mapping | < 350 ms |
+| **Lever** | Postings v0 JSON API | Full board | < 250 ms |
+| **SmartRecruiters** | Postings v1 REST API | Offset pagination (up to 500/org) | < 400 ms |
+| **Workday CX** | Career Experience REST API | Offset pagination (up to 200/org) | < 600 ms |
+
+---
+
+## Installation
+
+Requires Python 3.10 or higher.
+
+### Install into Another Python Application
+
+Install directly from GitHub into your project's virtual environment:
+
 ```bash
-# Clone the repository
-git clone https://github.com/Suvesh108/jobscrap.git
+pip install "git+https://github.com/bytebldr/jobscrap.git"
+```
+
+Or add it to your `requirements.txt` / `pyproject.toml`:
+
+```text
+jobscrap @ git+https://github.com/bytebldr/jobscrap.git
+```
+
+### Local Development Install
+
+```bash
+git clone https://github.com/bytebldr/jobscrap.git
 cd jobscrap
-
-# Install lightweight dependencies
-pip install curl_cffi beautifulsoup4 playwright fastapi uvicorn
-```
-
-*(Optional: Add HTTP/SOCKS proxies to `proxies.txt` for high-volume distributed scraping)*
-
-### 2. Scrape Jobs
-```bash
-# Scrape across all 9 supported portals (e.g. 5 jobs per board)
-python scraper.py scrape --source all --query "python developer" --count 5
-
-# Scrape from a single specific portal
-python scraper.py scrape --source naukri --query "react developer" --count 10
-python scraper.py scrape --source linkedin --query "data engineer" --count 10
-python scraper.py scrape --source glassdoor --query "backend developer" --count 10
-python scraper.py scrape --source instahyre --count 15
-```
-
-### 3. Validate Links & Purge Expired Jobs
-```bash
-# Run asynchronous dead-link verification and purge 404/410 postings
-python scraper.py validate --hours 6
-```
-
-### 4. Run REST API Server
-```bash
-# Start FastAPI backend on port 8000
-python scraper.py serve --port 8000
-
-# Available Endpoints:
-# GET  /jobs?query=python&location=bangalore&min_salary=1000000&limit=50
-# GET  /jobs/{id}
-# GET  /stats
-# POST /scrape?source=all&query=developer&count=10
-# POST /validate?stale_hours=6
-# GET  /export?format=json|csv
-```
-
-### 5. Export Jobs to CSV / JSON
-```bash
-# Export active database to CSV or JSON
-python scraper.py export --format csv --output jobs.csv
-python scraper.py export --format json --output jobs.json
-```
-
-### 6. Run Autonomous 24/7 Scheduler Daemon
-```bash
-# Scrapes every 12 hours, validates links every 4 hours automatically
-python scheduler.py --scrape-hours 12 --validate-hours 4
-```
-
-### 7. Run Verification Test Suite
-```bash
-# Run internal self-tests (SSRF protection, salary parsing, scalable dedup, DB operations)
-python scraper.py test
+pip install -e ".[api]"
 ```
 
 ---
 
-## 📊 Canonical Job Schema
+## Using JobScrap in Another Application
 
-Every job record is normalized into this consistent schema:
+### 1. One-Liner Quick Functions (Recommended for Scripts & Bots)
 
-```json
-{
-  "id": "c3a64939-5ce5-41be-b697-76b2512f453c",
-  "source": "naukri | linkedin | indeed | glassdoor | instahyre | internshala | shine | freshersworld | apna",
-  "source_job_id": "naukri_210726911215",
-  "title": "Python Backend Developer",
-  "company": "Infosys",
-  "location": "Bengaluru",
-  "job_type": "fulltime",
-  "experience_level": "2-5 Yrs",
-  "url": "https://www.naukri.com/job-listings-python-backend-developer-infosys-limited-bengaluru-2-to-5-years-210726911215",
-  "description": "Skills: Python, Django, REST APIs",
-  "posted_date": "2026-09-02T10:00:00Z",
-  "scraped_at": "2026-09-03T05:00:00Z",
-  "last_checked_at": "2026-09-03T05:10:00Z",
-  "status": "live",
-  "consecutive_fails": 0,
-  "dedup_group_id": "a9840bb8-2a14-4eb9-bfd4-cf3d8495a123",
-  "min_salary_inr": 800000,
-  "max_salary_inr": 1400000
-}
+The top-level helpers require zero boilerplate and return standard `JobListing` objects (which serialize cleanly via `.to_dict()` or `.to_json()`):
+
+```python
+import jobscrap
+
+# 1. Fetch all active jobs from a single company
+jobs = jobscrap.fetch_company("Razorpay")
+for job in jobs[:5]:
+    print(job.title, "|", job.location, "->", job.url)
+
+# 2. Search across matching companies with flat filters
+matches = jobscrap.find_jobs(
+    query="Backend,Python",
+    exclude="Intern,Manager",
+    location="Bengaluru,Remote",
+    industry="FinTech",
+    limit=25,
+)
+
+# 3. Auto-sync and return ONLY newly opened jobs since the last run
+new_jobs = jobscrap.sync_new_jobs(
+    query="Engineer",
+    industry="FinTech",
+    location="Bengaluru",
+    db_path="./my_app_jobs.db",
+)
+for job in new_jobs:
+    print(f"[NEW] {job.company}: {job.title} -> {job.url}")
+```
+
+### 2. Embedding in an Async Backend (FastAPI / Asyncio)
+
+Reuse a single `JobScraper` instance inside your application lifecycle and call `find_async()` or `sync_jobs_async()` without blocking the event loop:
+
+```python
+from fastapi import FastAPI
+from jobscrap import JobScraper, JobStore
+
+app = FastAPI()
+scraper = JobScraper(store=JobStore(db_path="./app_jobs.db"))
+
+@app.get("/jobs/live")
+async def get_live_jobs(role: str, location: str = "Bengaluru"):
+    jobs = await scraper.find_async(
+        query=role,
+        location=location,
+        industry="FinTech",
+        limit=20,
+    )
+    return [j.to_dict() for j in jobs]
+```
+
+### 3. Scheduled Notification Bot / Cron Worker
+
+Call `sync_new_jobs()` on a schedule (cron, Celery, or loop) to alert users only when new positions open:
+
+```python
+import time
+import jobscrap
+
+while True:
+    new_openings = jobscrap.sync_new_jobs(
+        query="Platform Engineer,SRE",
+        exclude="Staff,Director",
+        remote=True,
+        db_path="./alerts.db",
+    )
+    for job in new_openings:
+        # Send to Slack, Discord, Telegram, email, or database
+        print(f"Alert: {job.company} posted '{job.title}' -> {job.url}")
+
+    time.sleep(1800)  # Poll every 30 minutes
+```
+
+### 4. Advanced Control (`JobFilter`, `SyncResult`, `CompanyCatalog`)
+
+Use `JobFilter` when you need full control over company pre-filtering, salary thresholds, or closed-job counts:
+
+```python
+from jobscrap import CompanyCatalog, JobFilter, JobScraper
+
+scraper = JobScraper()
+
+flt = JobFilter(
+    industry="FinTech",
+    tier=1,
+    ats_type="greenhouse",
+    keywords=["Backend", "Go", "Python"],
+    exclude_keywords=["Intern", "Manager"],
+    locations=["Bengaluru", "Remote"],
+    job_type="fulltime",
+    min_salary_inr=1800000,
+)
+
+result = scraper.sync_jobs(job_filter=flt, concurrency=16, persist=True)
+print(
+    f"Scanned={result.companies_scanned}, "
+    f"Matched={result.total_matched}, "
+    f"New={len(result.new_jobs)}, "
+    f"Closed={result.closed_count}"
+)
+
+# Search pre-indexed employers with SQLite FTS5 BM25
+catalog = CompanyCatalog()
+for comp in catalog.search_fts("payments", limit=10):
+    print(f"{comp.name} ({comp.domain}) -> {comp.ats_type}")
 ```
 
 ---
 
-## 🔒 Security & Privacy (OWASP Top 10:2025)
+## `JobFilter` Reference
 
-- **SSRF Prevention (A01:2025)**: Validates destination IPs during link validation to prevent probing private subnets (`10.0.0.0/8`, `192.168.0.0/16`, `127.0.0.0/8`) and cloud metadata endpoints (`169.254.169.254`).
-- **Input Sanitization (A05:2025)**: Sanitizes search queries and URL slugs to block path manipulation.
-- **Credential Protection (A09:2025)**: Automatically redacts proxy credentials from logs and error messages.
-- **SQL Injection Safe**: All queries use parameterized bind variables (`?` / `:key`) with zero string interpolation.
+| Field | Type | Scope | Description |
+|---|---|---|---|
+| `companies` | `List[str]` | Company | Specific company names, IDs, or domains |
+| `industry` | `str` | Company | Case-insensitive substring match on industry |
+| `tier` | `int` | Company | Company tier filter (e.g. `1`) |
+| `ats_type` | `str` | Company | `greenhouse`, `lever`, `ashby`, `smartrecruiters`, `workday` |
+| `company_tags` | `List[str]` | Company | Match any tag in company profile |
+| `keywords` | `List[str]` | Job | Match any keyword in title, department, or description |
+| `exclude_keywords` | `List[str]` | Job | Exclude jobs whose title contains any of these terms |
+| `locations` | `List[str]` | Job | Match any location substring |
+| `is_remote` | `bool` | Job | Filter remote vs. on-site postings |
+| `job_type` | `str` | Job | `fulltime`, `internship`, or `contract` |
+| `experience_level` | `str` | Job | `fresher`, `mid`, `senior`, or `lead` |
+| `min_salary_inr` | `int` | Job | Minimum parsed annual salary in INR |
+| `posted_after` | `str` | Job | ISO date lower bound (`YYYY-MM-DD`) |
+| `only_new` | `bool` | Sync | Return only jobs unseen in previous syncs |
 
 ---
 
-## 📄 License
+## Command-Line Interface
 
-This project is licensed under the [MIT License](LICENSE).
+```bash
+# Fetch live jobs from a specific company
+jobscrap company "Razorpay"
+jobscrap company "Sarvam AI" --json
+
+# Search live roles with filters
+jobscrap search "Backend,Python" --exclude "Intern,Manager" --location "Bengaluru" --limit 25
+
+# Incremental sync with filters (tracks new vs. closed jobs in jobs.db)
+jobscrap sync --industry "FinTech" --query "Backend,Python" --only-new --limit 25
+
+# Continuous auto-sync every 30 minutes
+jobscrap sync --industry "FinTech" --query "Engineer" --only-new --watch 30
+
+# Inspect the employer directory
+jobscrap catalog --stats
+jobscrap catalog --query "fintech" --limit 20
+
+# Auto-detect the ATS engine for an unlisted domain
+jobscrap resolve "cred.club"
+```
+
+---
+
+## REST API
+
+Start the FastAPI server:
+
+```bash
+uvicorn api:app --host 0.0.0.0 --port 8000
+```
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/health` | Service status, catalog size, and synced job counts |
+| `GET` | `/stats` | Employer breakdown by ATS engine and industry |
+| `GET` | `/companies` | FTS5 BM25 search across cataloged employers |
+| `GET` | `/companies/{target}/jobs` | Live job extraction for a specific company |
+| `GET` | `/search` | Instant filtered search against `jobs.db` (or `live=true`) |
+| `POST` | `/sync` | Queue a background incremental sync across matching companies |
+| `GET` | `/export` | Export cataloged companies as `json` or `csv` |
+
+Example requests:
+
+```bash
+# Queue an incremental sync for FinTech companies
+curl -X POST "http://localhost:8000/sync?industry=FinTech&query=Backend"
+
+# Query synced jobs instantaneously
+curl "http://localhost:8000/search?query=Backend&exclude=Intern&location=Bengaluru&limit=10"
+
+# Fetch live jobs directly for one company
+curl "http://localhost:8000/companies/razorpay/jobs"
+```
+
+---
+
+## Configuration & Environment Variables
+
+| Variable / Option | Default | Description |
+|---|---|---|
+| `JOBSCRAP_DB_PATH` | `./jobs.db` | SQLite path used by `JobStore` for incremental sync state |
+| `JOBSCRAP_PROXY` | `None` | Optional HTTP/HTTPS proxy URL for `HttpSession` |
+| `JobScrapConfig.timeout_seconds` | `15` | Per-request HTTP timeout |
+| `JobScrapConfig.max_retries` | `3` | Retry count with exponential backoff |
+| `JobScrapConfig.rate_limit_per_second` | `5.0` | Request pacing across pooled async sessions |
+
+---
+
+## Companion Platform & UI
+
+**[JobFinder](https://github.com/bytebldr/jobfinder)** is the official companion job discovery platform and web UI powered by **JobScrap**. It provides a full-featured search interface, company explorer, and direct-apply job feed driven directly by this scraper engine.
+
+- **Repository**: [github.com/bytebldr/jobfinder](https://github.com/bytebldr/jobfinder)
+- **Integration**: Uses `jobscrap` as its core direct-to-company ingestion and incremental sync backend.
+
+---
+
+## Verification
+
+Run the full unit and integration test suite:
+
+```bash
+python -m unittest discover tests
+```
+
+---
+
+## Contributing & Security
+
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) for fork setup, architecture notes, adding ATS engines, and pull request guidelines.
+- **Security**: See [SECURITY.md](SECURITY.md) for built-in SSRF/SQLi safeguards and responsible vulnerability reporting.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).

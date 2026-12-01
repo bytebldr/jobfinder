@@ -1,7 +1,7 @@
 {
-  "version": "v0.4",
-  "commit": "c9a1ae3e09ae8028bb44c60b2c59b9dac2411957",
-  "shortCommit": "c9a1ae3",
-  "date": "2026-09-03",
-  "message": "docs: bump release to v0.4 with 9-platform sync & auto-adapter hydration"
+  "version": "v0.5.0-alpha",
+  "commit": "d4302f2fbb14ceddc6b4bd2b87244f3d29fa4054",
+  "shortCommit": "d4302f2",
+  "date": "2026-12-01",
+  "message": "JobScrap v0.5.0-alpha: Direct-to-Company ATS Extraction Engine (3,197+ Employers)"
 }

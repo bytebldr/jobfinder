@@ -1,10 +1,11 @@
-import { useDiscoveredJobsStore } from '../store/useDiscoveredJobsStore';
-import { Layers } from 'lucide-react';
 import React from 'react';
+import { Badge } from '@astryxdesign/core/Badge';
+import { useDiscoveredJobsStore } from '../store/useDiscoveredJobsStore';
 import { useUIStore, type AppTheme } from '../store/useUIStore';
 import { Logo } from './Logo';
 import {
   KanbanSquare,
+  Layers,
   Search,
   User,
   Settings,
@@ -15,151 +16,112 @@ import {
 
 const THEME_OPTIONS: {
   id: AppTheme;
-  icon: React.ComponentType<{ size?: number }>;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
   label: string;
 }[] = [
-  { id: 'light',  icon: Sun,     label: 'Light'  },
-  { id: 'dark',   icon: Moon,    label: 'Dark'   },
-  { id: 'system', icon: Monitor, label: 'Auto'   },
+  { id: 'light', icon: Sun, label: 'Light' },
+  { id: 'dark', icon: Moon, label: 'Dark' },
+  { id: 'system', icon: Monitor, label: 'Auto' },
 ];
 
 export const TopNavbar: React.FC = () => {
   const { activeTab, setActiveTab, theme, setTheme } = useUIStore();
+  const foundJobsCount = useDiscoveredJobsStore((s) => s.foundJobs.length);
+
+  const navItems = [
+    { id: 'search', label: 'Search', icon: Search },
+    { id: 'found_jobs', label: 'Found Jobs', icon: Layers, count: foundJobsCount },
+    { id: 'tracker', label: 'Tracker', icon: KanbanSquare },
+    { id: 'profile', label: 'Profile & ATS', icon: User, tag: 'Beta' },
+  ] as const;
 
   return (
-    <header className="app-topbar relative hidden md:flex">
-      {/* ── Left: Brand / Logo ── */}
+    <header
+      className="app-topbar relative hidden md:flex items-center justify-between px-6 border-b"
+      style={{ borderColor: 'var(--border-subtle)', background: 'var(--sidebar-bg)' }}
+    >
+      {/* Left: Brand */}
       <div className="flex items-center">
-        <div 
+        <button
+          type="button"
           onClick={() => setActiveTab('search')}
-          className="flex items-center space-x-2.5 cursor-pointer hover:opacity-90 transition-opacity select-none"
+          className="flex items-center space-x-2.5 cursor-pointer select-none border-none bg-transparent"
           title="JobFinder"
         >
-          <Logo size={28} />
-          <span 
-            className="font-display font-black text-base tracking-tight"
-            style={{ 
-              background: "linear-gradient(135deg, #FFFFFF 0%, #38BDF8 50%, #818CF8 100%)", 
-              WebkitBackgroundClip: "text", 
-              WebkitTextFillColor: "transparent" 
-            }}
-          >
-            JobFinder
-          </span>
-        </div>
+          <Logo size={24} />
+          <div className="flex items-center space-x-2">
+            <span className="font-display font-semibold text-sm tracking-tight text-text-primary">
+              JobFinder
+            </span>
+            <span className="text-[11px] font-mono tabular-nums text-text-muted">
+              v0.0.1
+            </span>
+          </div>
+        </button>
       </div>
 
-      {/* ── Center: Main Navigation Tabs (Search, Found Jobs, Tracker, Profile) ── */}
-      <nav className="absolute left-1/2 -translate-x-1/2 flex items-center space-x-1.5">
-        {/* 1. Search Job */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('search')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'search'
-              ? 'font-bold shadow-xs' 
-              : 'text-text-muted hover:text-text-primary hover:bg-surface-raised/50'
-          }`}
-          style={{
-            background: activeTab === 'search' ? 'var(--sidebar-item-active)' : 'transparent',
-            color: activeTab === 'search' ? 'var(--accent-primary)' : 'var(--text-muted)',
-            border: activeTab === 'search' ? '1px solid var(--border-highlight)' : '1px solid transparent'
-          }}
-        >
-          <Search size={14} className={activeTab === 'search' ? 'text-primary' : ''} />
-          <span>Search Job</span>
-        </button>
-
-        {/* 2. Found Jobs (with Discovered Count Badge) */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('found_jobs')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'found_jobs'
-              ? 'font-bold shadow-xs' 
-              : 'text-text-muted hover:text-text-primary hover:bg-surface-raised/50'
-          }`}
-          style={{
-            background: activeTab === 'found_jobs' ? 'var(--sidebar-item-active)' : 'transparent',
-            color: activeTab === 'found_jobs' ? 'var(--accent-primary)' : 'var(--text-muted)',
-            border: activeTab === 'found_jobs' ? '1px solid var(--border-highlight)' : '1px solid transparent'
-          }}
-        >
-          <Layers size={14} className={activeTab === 'found_jobs' ? 'text-primary' : ''} />
-          <span>Found Jobs</span>
-          <span className="px-1.5 py-0.2 rounded-full text-[10px] font-black bg-cyan-500/20 text-cyan-300">
-            {useDiscoveredJobsStore.getState().foundJobs.length}
-          </span>
-        </button>
-
-        {/* 3. Tracker */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('tracker')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'tracker'
-              ? 'font-bold shadow-xs' 
-              : 'text-text-muted hover:text-text-primary hover:bg-surface-raised/50'
-          }`}
-          style={{
-            background: activeTab === 'tracker' ? 'var(--sidebar-item-active)' : 'transparent',
-            color: activeTab === 'tracker' ? 'var(--accent-primary)' : 'var(--text-muted)',
-            border: activeTab === 'tracker' ? '1px solid var(--border-highlight)' : '1px solid transparent'
-          }}
-        >
-          <KanbanSquare size={14} className={activeTab === 'tracker' ? 'text-primary' : ''} />
-          <span>Tracker</span>
-        </button>
-
-        {/* 3. Candidate Profile */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('profile')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'profile'
-              ? 'font-bold shadow-xs' 
-              : 'text-text-muted hover:text-text-primary hover:bg-surface-raised/50'
-          }`}
-          style={{
-            background: activeTab === 'profile' ? 'var(--sidebar-item-active)' : 'transparent',
-            color: activeTab === 'profile' ? 'var(--accent-primary)' : 'var(--text-muted)',
-            border: activeTab === 'profile' ? '1px solid var(--border-highlight)' : '1px solid transparent'
-          }}
-        >
-          <User size={14} className={activeTab === 'profile' ? 'text-primary' : ''} />
-          <span>Candidate Profile</span>
-          <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 ml-1">
-            BETA
-          </span>
-        </button>
+      {/* Center: Navigation Segmented Bar (R_outer=12px, p=4px -> R_inner=8px) */}
+      <nav
+        aria-label="Primary navigation"
+        className="absolute left-1/2 -translate-x-1/2 flex items-center gap-1 p-1 rounded-xl border"
+        style={{
+          background: 'var(--bg-surface)',
+          borderColor: 'var(--border-subtle)',
+        }}
+      >
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveTab(item.id)}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 transition-colors cursor-pointer"
+              style={{
+                background: isActive ? 'var(--sidebar-item-active)' : 'transparent',
+                color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                border: isActive ? '1px solid var(--border-default)' : '1px solid transparent',
+                boxShadow: isActive ? 'var(--shadow-rim)' : 'none',
+              }}
+            >
+              <Icon size={15} strokeWidth={1.5} />
+              <span>{item.label}</span>
+              {'count' in item && item.count !== undefined && item.count > 0 && (
+                <span className="ml-0.5 text-[11px] font-mono tabular-nums text-primary font-medium">
+                  {item.count}
+                </span>
+              )}
+              {'tag' in item && item.tag && (
+                <Badge variant="neutral" label={item.tag} />
+              )}
+            </button>
+          );
+        })}
       </nav>
 
-      {/* ── Right Corner: Settings & Theme Switcher ── */}
-      <div className="flex items-center space-x-2.5">
-        {/* Settings Button */}
+      {/* Right: Settings & Theme Switcher */}
+      <div className="flex items-center space-x-2">
         <button
           type="button"
           onClick={() => setActiveTab('settings')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center space-x-1.5 transition-all cursor-pointer ${
-            activeTab === 'settings'
-              ? 'font-bold shadow-xs' 
-              : 'text-text-muted hover:text-text-primary hover:bg-surface-raised'
-          }`}
+          className="px-3 py-1.5 rounded-lg text-xs font-medium flex items-center space-x-1.5 transition-colors cursor-pointer"
           style={{
             background: activeTab === 'settings' ? 'var(--sidebar-item-active)' : 'transparent',
-            color: activeTab === 'settings' ? 'var(--accent-primary)' : 'var(--text-muted)',
-            border: activeTab === 'settings' ? '1px solid var(--border-highlight)' : '1px solid transparent'
+            color: activeTab === 'settings' ? 'var(--text-primary)' : 'var(--text-secondary)',
+            border: activeTab === 'settings' ? '1px solid var(--border-default)' : '1px solid transparent',
           }}
-          title="Settings & Scrapers"
+          title="Settings"
         >
-          <Settings size={14} className={activeTab === 'settings' ? 'text-primary' : ''} />
+          <Settings size={15} strokeWidth={1.5} />
           <span className="hidden sm:inline">Settings</span>
         </button>
 
-        {/* 3-Way Theme Switcher */}
-        <div 
-          className="flex items-center p-0.5 rounded-xl border"
-          style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
+        <div
+          role="group"
+          aria-label="Color theme"
+          className="flex items-center p-1 rounded-xl border gap-0.5"
+          style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-subtle)' }}
         >
           {THEME_OPTIONS.map((opt) => {
             const Icon = opt.icon;
@@ -167,18 +129,20 @@ export const TopNavbar: React.FC = () => {
             return (
               <button
                 key={opt.id}
+                type="button"
                 onClick={() => setTheme(opt.id)}
-                className={`p-1.5 rounded-lg text-xs font-semibold flex items-center space-x-1 transition-all cursor-pointer ${
-                  isSelected ? 'bg-card text-primary shadow-xs' : 'text-text-muted hover:text-text-primary'
-                }`}
+                aria-label={`${opt.label} theme`}
+                aria-pressed={isSelected}
+                className="px-2 py-1 rounded-lg text-xs font-medium flex items-center space-x-1 transition-colors cursor-pointer"
                 style={{
-                  background: isSelected ? 'var(--bg-card)' : 'transparent',
-                  color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)'
+                  background: isSelected ? 'var(--bg-surface-raised)' : 'transparent',
+                  color: isSelected ? 'var(--text-primary)' : 'var(--text-muted)',
+                  border: isSelected ? '1px solid var(--border-default)' : '1px solid transparent',
                 }}
-                title={`${opt.label} Theme`}
+                title={`${opt.label} theme`}
               >
-                <Icon size={13} />
-                <span className="hidden lg:inline text-[11px]">{opt.label}</span>
+                <Icon size={14} strokeWidth={1.5} />
+                <span className="hidden xl:inline text-[11px]">{opt.label}</span>
               </button>
             );
           })}
@@ -189,5 +153,3 @@ export const TopNavbar: React.FC = () => {
 };
 
 export const Sidebar = TopNavbar;
-export const Navbar = TopNavbar;
-export const MobileTopBar: React.FC = () => null;

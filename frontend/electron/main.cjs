@@ -10,14 +10,14 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     backgroundColor: '#090d16',
-    title: 'JobFinder v2.1.4 — Autonomous Multi-Portal Job Finder',
+    title: 'JobFinder v0.0.1 — Direct-to-Company Job Finder',
     icon: path.join(__dirname, 'icon.ico'),
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
       contextIsolation: true,
-      sandbox: false,
+      sandbox: true,
     },
   });
 
@@ -27,7 +27,7 @@ function createWindow() {
       shell.openExternal(url);
       return { action: 'deny' };
     }
-    return { action: 'allow' };
+    return { action: 'deny' };
   });
 
   // Intercept in-page navigation to external links

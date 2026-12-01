@@ -24,16 +24,16 @@ interface JobCardProps {
   onEmailClick?: (job: JobApplication) => void;
 }
 
-const getMonogramGradient = (status: string): string => {
+const getMonogramStyle = (status: string): { bg: string; text: string; border: string } => {
   switch (status) {
-    case 'Offer': return 'linear-gradient(135deg, #10B981 0%, #059669 100%)';
-    case 'Interview': return 'linear-gradient(135deg, #F59E0B 0%, #EA580C 100%)';
-    case 'OA/Assessment': return 'linear-gradient(135deg, #A855F7 0%, #7C3AED 100%)';
-    case 'Applied': return 'linear-gradient(135deg, #06B6D4 0%, #2563EB 100%)';
-    case 'Wishlist': return 'linear-gradient(135deg, #64748B 0%, #334155 100%)';
-    case 'Rejected': return 'linear-gradient(135deg, #EF4444 0%, #B91C1C 100%)';
-    case 'Withdrawn': return 'linear-gradient(135deg, #6B7280 0%, #4B5563 100%)';
-    default: return 'linear-gradient(135deg, #3B82F6 0%, #8B5CF6 100%)';
+    case 'Offer': return { bg: 'rgba(16, 185, 129, 0.18)', text: '#34D399', border: 'rgba(16, 185, 129, 0.35)' };
+    case 'Interview': return { bg: 'rgba(251, 146, 60, 0.18)', text: '#FB923C', border: 'rgba(251, 146, 60, 0.35)' };
+    case 'OA/Assessment': return { bg: 'rgba(168, 85, 247, 0.18)', text: '#C084FC', border: 'rgba(168, 85, 247, 0.35)' };
+    case 'Applied': return { bg: 'rgba(56, 189, 248, 0.18)', text: '#38BDF8', border: 'rgba(56, 189, 248, 0.35)' };
+    case 'Wishlist': return { bg: 'rgba(148, 163, 184, 0.15)', text: '#94A3B8', border: 'rgba(148, 163, 184, 0.3)' };
+    case 'Rejected': return { bg: 'rgba(244, 63, 94, 0.18)', text: '#F43F5E', border: 'rgba(244, 63, 94, 0.35)' };
+    case 'Withdrawn': return { bg: 'rgba(100, 116, 139, 0.15)', text: '#64748B', border: 'rgba(100, 116, 139, 0.25)' };
+    default: return { bg: 'rgba(56, 189, 248, 0.15)', text: '#38BDF8', border: 'rgba(56, 189, 248, 0.3)' };
   }
 };
 
@@ -98,9 +98,11 @@ export const JobCard: React.FC<JobCardProps> = ({
         <div className="flex items-center space-x-3 min-w-0 flex-1">
           {/* Company Avatar Emblem */}
           <div 
-            className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 select-none text-white shadow-xs"
+            className="h-9 w-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 select-none shadow-xs border"
             style={{ 
-              background: getMonogramGradient(job.status), color: '#FFFFFF', boxShadow: '0 2px 10px rgba(0,0,0,0.2)',
+              background: getMonogramStyle(job.status).bg, 
+              color: getMonogramStyle(job.status).text,
+              borderColor: getMonogramStyle(job.status).border
             }}
           >
             {(job.company && job.company.length > 0) ? job.company.charAt(0).toUpperCase() : 'J'}
@@ -286,7 +288,7 @@ export const JobCard: React.FC<JobCardProps> = ({
             style={{ color: 'var(--text-muted)' }}
             title="Open Original Job Listing"
           >
-            <ExternalLink className="h-3 w-3 hover:scale-110 transition-transform" />
+            <ExternalLink className="h-3.5 w-3.5 transition-opacity" strokeWidth={1.5} />
           </a>
         )}
       </div>
