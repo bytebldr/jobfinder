@@ -1,7 +1,6 @@
 # JobFinder v0.0.1 — Direct-to-Company Job Finder & ATS Resume Studio
 
 [![Release](https://img.shields.io/github/v/release/bytebldr/jobfinder?color=06B6D4&label=Latest%20Release)](https://github.com/bytebldr/jobfinder/releases/latest)
-[![Android APK](https://img.shields.io/badge/Download-Android%20APK-3DDC84?logo=android&logoColor=white)](https://github.com/bytebldr/jobfinder/releases/latest)
 [![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![Vite](https://img.shields.io/badge/Vite-8.1-646CFF?logo=vite&logoColor=white)](https://vitejs.dev)
@@ -14,10 +13,9 @@
 
 ---
 
-## ⚡ Quick Download
+## ⚡ Quickstart
 
-📱 **Android APK & Windows Desktop**: Download the latest installable builds from [GitHub Releases](https://github.com/bytebldr/jobfinder/releases/latest).  
-💻 **Web / Local**: Clone and run locally in under 2 minutes with complete offline IndexedDB persistence.
+💻 **Web / Desktop**: Clone and run locally in under 2 minutes with complete offline IndexedDB persistence, or check [GitHub Releases](https://github.com/bytebldr/jobfinder/releases/latest) for source releases.
 
 ---
 
@@ -55,10 +53,10 @@
 
 ---
 
-### 📱 4. Native Android Application
-- **Capacitor Android Core**: Touch-optimized interface featuring centered mobile headers, haptic feedback, and a bottom glassmorphic dock.
-- **Sleek Dark Brand Identity**: High-contrast OLED black theme with white and electric cyan briefcase icons.
-- **Direct In-App OTA Update Checker**: Seamlessly detects new GitHub releases and downloads updates internally.
+### 🎨 4. Astryx + Graphite Dual-Theme Design
+- **Astryx Design System**: Built on `@astryxdesign/core` and `@astryxdesign/theme-neutral` with **Plus Jakarta Sans** and **JetBrains Mono** typography.
+- **Dark & Light Graphite Themes**: Quiet neutral surfaces, hairline borders, `tabular-nums` metrics, and full keyboard accessibility.
+- **Responsive Shell**: Optimized for desktop, tablet, and mobile viewports, plus an Electron desktop shell.
 
 ---
 
@@ -119,19 +117,6 @@ Open **`http://localhost:5173`** in your browser.
 cd backend/jobscrap
 python -m uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```
-
----
-
-## 📱 Building the Android APK
-
-```bash
-cd frontend
-npm run build
-npx cap sync android
-cd android
-./gradlew assembleDebug
-```
-The output APK will be generated at `frontend/android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ---
 
