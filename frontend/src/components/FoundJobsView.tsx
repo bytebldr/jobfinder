@@ -5,6 +5,8 @@ import { db, type JobApplication, type JobStatus } from '../db/schema';
 import { useUIStore } from '../store/useUIStore';
 import { useDiscoveredJobsStore } from '../store/useDiscoveredJobsStore';
 import { type JobListing } from '../adapters';
+import { normalizeV05Job } from '../adapters/atsEngineAdapter';
+import { matchCandidateJobs } from '../utils/backendService';
 import { AITailorModal } from './AITailorModal';
 import { verifyJobUrlsBatch, getCachedLiveness, type VerificationStatus } from '../utils/livenessService';
 import { classifyExperience } from '../utils/experienceClassifier';
@@ -57,9 +59,11 @@ const isFresherFriendly = (job: JobListing): boolean => {
 export const FoundJobsView: React.FC = () => {
   const { setActiveTab } = useUIStore();
   const foundJobs = useDiscoveredJobsStore(state => state.foundJobs);
+  const setFoundJobs = useDiscoveredJobsStore(state => state.setFoundJobs);
   const clearFoundJobs = useDiscoveredJobsStore(state => state.clearFoundJobs);
   const lastSearchQuery = useDiscoveredJobsStore(state => state.lastSearchQuery);
   const lastSearchLocation = useDiscoveredJobsStore(state => state.lastSearchLocation);
+  const [isMatching, setIsMatching] = useState(false);
 
   // Filters within found jobs
   const [filterQuery, setFilterQuery] = useState('');
@@ -114,6 +118,30 @@ export const FoundJobsView: React.FC = () => {
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count);
   }, [foundJobs]);
+
+  const handleMatchProfileSkills = async () => {
+    setIsMatching(true);
+    try {
+      const profiles = await db.profiles.toArray();
+      const prof = profiles[0];
+      const rawSkills = [
+        ...(prof?.skills || []),
+        ...(prof?.languagesBackendSkills || '').split(','),
+        ...(prof?.databasesSkills || '').split(','),
+        ...(prof?.toolsSkills || '').split(','),
+      ].map((s) => s.trim()).filter(Boolean);
+      const skills = Array.from(new Set(rawSkills));
+      const resumeText = [prof?.headline, prof?.bio, prof?.experienceSummary].filter(Boolean).join(' ');
+      const res = await matchCandidateJobs(skills, resumeText, prof?.location, 50);
+      if (res.ok && Array.isArray(res.data?.jobs)) {
+        const mapped = res.data.jobs.map((j: any) => normalizeV05Job(j, j.source || 'ats'));
+        setFoundJobs(mapped);
+        setCurrentPage(1);
+      }
+    } finally {
+      setIsMatching(false);
+    }
+  };
 
   // Automatic & Manual URL liveness check
   const handleVerifyAllLinks = async () => {
@@ -233,6 +261,18 @@ export const FoundJobsView: React.FC = () => {
         </div>
 
         <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
+          <button
+            type="button"
+            onClick={handleMatchProfileSkills}
+            disabled={isMatching}
+            className="text-xs px-3 py-1.5 rounded-xl border flex items-center space-x-1.5 text-cyan-400 hover:border-cyan-500/40 transition-all cursor-pointer disabled:opacity-50"
+            style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
+            title="Score and rank live ATS jobs against your Profile skills"
+          >
+            <Sparkles size={12} />
+            <span>{isMatching ? 'Matching...' : 'Match My Skills'}</span>
+          </button>
+
           {foundJobs.length > 0 && (
             <button
               type="button"
@@ -482,6 +522,11 @@ export const FoundJobsView: React.FC = () => {
                         >
                           {job.source}
                         </span>
+                        {typeof job.matchScore === 'number' && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md border bg-emerald-500/15 text-emerald-400 border-emerald-500/30 shrink-0 tabular-nums">
+                            {job.matchScore}% Match
+                          </span>
+                        )}
 
                         {(() => {
                           const exp = classifyExperience(job);

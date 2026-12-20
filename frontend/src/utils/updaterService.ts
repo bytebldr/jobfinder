@@ -216,9 +216,9 @@ export interface InstalledScraperInfo {
 
 export const DEFAULT_SCRAPER_INFO: InstalledScraperInfo = {
   version: 'v0.5.0-alpha',
-  sha: 'd4302f2fbb14ceddc6b4bd2b87244f3d29fa4054',
-  shortSha: 'd4302f2',
-  message: 'JobScrap v0.5.0-alpha: Direct-to-Company ATS Extraction Engine'
+  sha: 'c6b669233b8066244104360a508befb433c62ef0',
+  shortSha: 'c6b6692',
+  message: 'Fix search filters, experience inference, timestamps, and JobFinder API alignment'
 };
 
 export function getInstalledScraperInfo(): InstalledScraperInfo {

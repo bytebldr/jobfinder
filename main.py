@@ -1,11 +1,11 @@
 import sys
 import os
 
-# Add backend/scraper-service-py directory to Python path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend", "scraper-service-py"))
+# Add backend/jobscrap directory to Python path
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "backend", "jobscrap"))
 
-# Import app from backend/scraper-service-py/main.py
-from main import app
+# Import app from backend/jobscrap/api.py
+from api import app
 
 if __name__ == "__main__":
     import uvicorn

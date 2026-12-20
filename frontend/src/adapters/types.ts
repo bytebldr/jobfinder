@@ -17,6 +17,9 @@ export interface JobListing {
   minSalaryInr?: number;
   maxSalaryInr?: number;
   status?: string;
+  matchScore?: number;
+  matchedSkills?: string[];
+  missingSkills?: string[];
 }
 
 export interface CompanyProfile {
@@ -32,9 +35,23 @@ export interface CompanyProfile {
   tags: string[];
 }
 
+export interface JobSearchFilters {
+  workMode?: string;
+  jobType?: string;
+  experienceLevel?: string;
+  minSalaryLpa?: string;
+  tier?: string;
+  rolePreset?: string;
+  skills?: string;
+  department?: string;
+  excludeCompanies?: string;
+  visaSponsored?: string;
+  sortBy?: string;
+}
+
 export interface JobAdapter {
   id: string;
   name: string;
   protocol?: string;
-  fetchJobs: (query: string, location: string, postedAfter?: string) => Promise<JobListing[]>;
+  fetchJobs: (query: string, location: string, postedAfter?: string, filters?: JobSearchFilters) => Promise<JobListing[]>;
 }

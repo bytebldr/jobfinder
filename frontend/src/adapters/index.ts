@@ -4,6 +4,13 @@ import {
   leverAdapter,
   smartrecruitersAdapter,
   workdayAdapter,
+  workableAdapter,
+  bamboohrAdapter,
+  ripplingAdapter,
+  doverAdapter,
+  darwinboxAdapter,
+  zohorecruitAdapter,
+  jsonldAdapter,
   searchDirectCompany,
 } from './atsEngineAdapter';
 import type { JobAdapter } from './types';
@@ -14,6 +21,13 @@ export const adapters: JobAdapter[] = [
   leverAdapter,
   smartrecruitersAdapter,
   workdayAdapter,
+  workableAdapter,
+  bamboohrAdapter,
+  ripplingAdapter,
+  doverAdapter,
+  darwinboxAdapter,
+  zohorecruitAdapter,
+  jsonldAdapter,
 ];
 
 export { searchDirectCompany };

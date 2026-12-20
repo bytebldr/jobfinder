@@ -82,7 +82,7 @@ export const useUIStore = create<UIStore>()(
       defaultReminderDays: 14,
       setDefaultReminderDays: (days) => set({ defaultReminderDays: days }),
       
-      enabledAdapters: ['greenhouse', 'ashby', 'lever', 'smartrecruiters', 'workday'],
+      enabledAdapters: ['greenhouse', 'ashby', 'lever', 'smartrecruiters', 'workday', 'workable', 'bamboohr', 'rippling', 'dover', 'darwinbox', 'zohorecruit', 'jsonld'],
       toggleAdapter: (id) => 
         set((state: UIStore) => {
           const enabled = state.enabledAdapters.includes(id)
@@ -94,9 +94,10 @@ export const useUIStore = create<UIStore>()(
     }),
     {
       name: 'job-tracker-ui-store',
-      version: 3,
+      version: 5,
+      migrate: (persistedState: any) => persistedState,
       merge: (persistedState: any, currentState: any) => {
-        const allAdapters = ['greenhouse', 'ashby', 'lever', 'smartrecruiters', 'workday'];
+        const allAdapters = ['greenhouse', 'ashby', 'lever', 'smartrecruiters', 'workday', 'workable', 'bamboohr', 'rippling', 'dover', 'darwinbox', 'zohorecruit', 'jsonld'];
         const saved: string[] = (persistedState as any)?.enabledAdapters || [];
         const validSaved = saved.filter((id) => allAdapters.includes(id));
         const combined = validSaved.length > 0 ? validSaved : allAdapters;

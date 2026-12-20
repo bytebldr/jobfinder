@@ -276,3 +276,60 @@ export const triggerBackendSync = async (params?: {
   const qs = sp.toString();
   return postBackendJson<{ status: string; message: string }>(`/sync${qs ? `?${qs}` : ''}`, undefined, 8000);
 };
+
+export interface BackendFilterFacets {
+  canonical_industries?: string[];
+  catalog_industries?: Record<string, number>;
+  catalog_ats_engines?: Record<string, number>;
+  catalog_tiers?: Record<string, number>;
+  portal_types?: Record<string, number>;
+  role_categories?: Record<string, { label: string; sub_roles: { slug: string; label: string; query: string }[] }>;
+  role_presets?: string[];
+  filter_options?: {
+    date_ranges?: { value: string; label: string; hours?: number; days?: number }[];
+    experience_levels?: { value: string; label: string }[];
+    work_modes?: { value: string; label: string }[];
+    job_types?: { value: string; label: string }[];
+    company_tiers?: { value: number | string; label: string }[];
+  };
+  top_locations?: Record<string, number>;
+  countries?: Record<string, number>;
+  top_skills?: Record<string, number>;
+}
+
+export const fetchFilterFacets = () =>
+  fetchBackendJson<BackendFilterFacets>('/filters', 6000);
+
+export const fetchGeoLocation = () =>
+  fetchBackendJson<{
+    city?: string | null;
+    country?: string | null;
+    suggested_location?: string | null;
+    include_remote_recommended?: boolean;
+    source?: string;
+  }>('/geo', 4000);
+
+export const searchJobsNaturalLanguage = (prompt: string, live = false, limit = 25) =>
+  postBackendJson<{ prompt: string; mode: string; count: number; jobs: any[] }>(
+    '/search/nl',
+    { prompt, live, limit, max_companies: 20 },
+    live ? 25000 : 6000
+  );
+
+export const matchCandidateJobs = (skills: string[], resumeText?: string, location?: string, limit = 25) =>
+  postBackendJson<{ extracted_skills?: string[]; count: number; jobs: any[] }>(
+    '/match',
+    {
+      skills,
+      resume_text: resumeText || '',
+      location: location || undefined,
+      limit,
+    },
+    8000
+  );
+
+export const fetchNewJobsFeed = (hours = 24, atsType?: string, limit = 50) => {
+  const params = new URLSearchParams({ posted_within_hours: String(hours), limit: String(limit) });
+  if (atsType) params.set('ats_type', atsType);
+  return fetchBackendJson<{ query?: string; mode?: string; count: number; jobs: any[] }>(`/search?${params.toString()}`, 6000);
+};

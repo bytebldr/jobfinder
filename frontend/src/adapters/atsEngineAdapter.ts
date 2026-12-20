@@ -1,6 +1,5 @@
-import type { JobAdapter, JobListing } from './types';
+import type { JobAdapter, JobListing, JobSearchFilters } from './types';
 import { fetchBackendJson } from '../utils/backendService';
-import bundledJobsData from '../assets/bundledJobs.json';
 
 const ENGINE_DISPLAY_NAMES: Record<string, string> = {
   greenhouse: 'Greenhouse',
@@ -8,6 +7,14 @@ const ENGINE_DISPLAY_NAMES: Record<string, string> = {
   lever: 'Lever',
   smartrecruiters: 'SmartRecruiters',
   workday: 'Workday CX',
+  workable: 'Workable',
+  bamboohr: 'BambooHR',
+  rippling: 'Rippling',
+  dover: 'Dover',
+  darwinbox: 'Darwinbox',
+  zohorecruit: 'Zoho Recruit',
+  jsonld: 'Direct Career',
+  custom: 'Direct Career',
 };
 
 const normalizeV05Job = (raw: any, fallbackSource: string): JobListing => {
@@ -45,41 +52,57 @@ const normalizeV05Job = (raw: any, fallbackSource: string): JobListing => {
     minSalaryInr: raw.min_salary_inr,
     maxSalaryInr: raw.max_salary_inr,
     status: raw.status || 'live',
+    matchScore: typeof raw.match_score === 'number' ? raw.match_score : undefined,
+    matchedSkills: Array.isArray(raw.matched_skills) ? raw.matched_skills : undefined,
+    missingSkills: Array.isArray(raw.missing_skills) ? raw.missing_skills : undefined,
   };
 };
 
 /**
- * Fetches live or synced jobs for a specific ATS engine from JobScrap v0.5.0 API,
- * falling back to bundled verified dataset when offline / standalone.
+ * Fetches live or synced jobs for a specific ATS engine from JobScrap API.
+ * Returns [] if backend is offline or has no matches (no hardcoded/mock fallback).
  */
 const fetchFromAtsEngine = async (
   atsType: string,
   query: string,
   location: string,
-  postedAfter?: string
+  postedAfter?: string,
+  filters?: JobSearchFilters
 ): Promise<JobListing[]> => {
   const buildParams = (live: boolean) => {
     const params = new URLSearchParams();
-    if (query.trim()) params.set('query', query.trim());
-    if (location.trim() && location.trim().toLowerCase() !== 'india') {
+    if (filters?.rolePreset?.trim()) {
+      params.set('role_preset', filters.rolePreset.trim());
+    } else if (query.trim()) {
+      params.set('query', query.trim());
+    }
+    if (location.trim()) {
       params.set('location', location.trim());
+      params.set('include_remote', 'true');
     }
     params.set('ats_type', atsType);
     params.set('live', String(live));
-    params.set('max_companies', '20');
+    params.set('max_companies', atsType === 'workday' ? '5' : '15');
     params.set('limit', '25');
     if (postedAfter) params.set('posted_after', postedAfter);
+    if (filters?.workMode && filters.workMode !== 'all') params.set('work_mode', filters.workMode);
+    if (filters?.jobType && filters.jobType !== 'all') params.set('job_type', filters.jobType);
+    if (filters?.experienceLevel && filters.experienceLevel !== 'all') params.set('experience_level', filters.experienceLevel);
+    if (filters?.minSalaryLpa && filters.minSalaryLpa !== 'all') params.set('min_salary_lpa', filters.minSalaryLpa);
+    if (filters?.tier && filters.tier !== 'all') params.set('tier', filters.tier);
+    if (filters?.skills?.trim()) params.set('skills', filters.skills.trim());
+    if (filters?.department?.trim()) params.set('department', filters.department.trim());
+    if (filters?.excludeCompanies?.trim()) params.set('exclude_companies', filters.excludeCompanies.trim());
+    if (filters?.visaSponsored === 'true') params.set('visa_sponsored', 'true');
+    if (filters?.sortBy && filters.sortBy !== 'recent') params.set('sort_by', filters.sortBy);
     return params.toString();
   };
 
-  // 1. Query live ATS endpoints (and synced DB if live returns 0)
-  let backendReachable = false;
   for (const liveMode of [true, false]) {
     try {
       const endpoint = `/search?${buildParams(liveMode)}`;
       const res = await fetchBackendJson<{ jobs?: any[] } | any[]>(endpoint, liveMode ? 25000 : 4000);
       if (res.ok && res.data) {
-        backendReachable = true;
         const rawList = Array.isArray(res.data) ? res.data : res.data.jobs;
         if (Array.isArray(rawList) && rawList.length > 0) {
           return rawList.map(item => normalizeV05Job(item, atsType));
@@ -90,46 +113,7 @@ const fetchFromAtsEngine = async (
     }
   }
 
-  // If the JobScrap backend IS connected, never fall back to bundled offline data
-  if (backendReachable) {
-    return [];
-  }
-
-  // 2. Standalone / Offline fallback using bundled dataset (distributed across ATS engines)
-  const engineKeys = Object.keys(ENGINE_DISPLAY_NAMES);
-  const engineIdx = engineKeys.indexOf(atsType);
-  const allBundled = bundledJobsData as JobListing[];
-
-  const qLower = query.toLowerCase().trim();
-  const lLower = location.toLowerCase().trim();
-
-  let matches = allBundled.filter((j, idx) => {
-    // Partition bundled dataset deterministically across the 5 ATS engines when offline
-    if (engineIdx >= 0 && idx % engineKeys.length !== engineIdx) return false;
-    const text = `${j.title} ${j.description} ${j.company}`.toLowerCase();
-    const loc = (j.location || '').toLowerCase();
-    const mQ = !qLower || text.includes(qLower) || qLower.split(/\s+/).some(w => w.length > 3 && text.includes(w));
-    const mL = !lLower || lLower === 'india' || loc.includes(lLower) || lLower.includes(loc) || loc.includes('remote');
-    return mQ && mL;
-  });
-
-  if (matches.length === 0 && qLower) {
-    matches = allBundled.filter((j, idx) => {
-      if (engineIdx >= 0 && idx % engineKeys.length !== engineIdx) return false;
-      const text = `${j.title} ${j.description}`.toLowerCase();
-      return text.includes(qLower) || qLower.split(/\s+/).some(w => w.length > 3 && text.includes(w));
-    });
-  }
-
-  if (matches.length === 0) {
-    matches = allBundled.filter((_, idx) => engineIdx < 0 || idx % engineKeys.length === engineIdx).slice(0, 10);
-  }
-
-  return matches.slice(0, 15).map(j => ({
-    ...j,
-    source: ENGINE_DISPLAY_NAMES[atsType] || j.source,
-    sourceType: 'ats',
-  }));
+  return [];
 };
 
 /**
@@ -152,33 +136,84 @@ export const greenhouseAdapter: JobAdapter = {
   id: 'greenhouse',
   name: 'Greenhouse',
   protocol: 'Board JSON API',
-  fetchJobs: (query, location, postedAfter) => fetchFromAtsEngine('greenhouse', query, location, postedAfter),
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('greenhouse', query, location, postedAfter, filters),
 };
 
 export const ashbyAdapter: JobAdapter = {
   id: 'ashby',
   name: 'Ashby HQ',
   protocol: 'GraphQL API',
-  fetchJobs: (query, location, postedAfter) => fetchFromAtsEngine('ashby', query, location, postedAfter),
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('ashby', query, location, postedAfter, filters),
 };
 
 export const leverAdapter: JobAdapter = {
   id: 'lever',
   name: 'Lever',
   protocol: 'Postings v0 API',
-  fetchJobs: (query, location, postedAfter) => fetchFromAtsEngine('lever', query, location, postedAfter),
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('lever', query, location, postedAfter, filters),
 };
 
 export const smartrecruitersAdapter: JobAdapter = {
   id: 'smartrecruiters',
   name: 'SmartRecruiters',
   protocol: 'Postings v1 REST',
-  fetchJobs: (query, location, postedAfter) => fetchFromAtsEngine('smartrecruiters', query, location, postedAfter),
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('smartrecruiters', query, location, postedAfter, filters),
 };
 
 export const workdayAdapter: JobAdapter = {
   id: 'workday',
   name: 'Workday CX',
   protocol: 'Career Experience API',
-  fetchJobs: (query, location, postedAfter) => fetchFromAtsEngine('workday', query, location, postedAfter),
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('workday', query, location, postedAfter, filters),
 };
+
+export const workableAdapter: JobAdapter = {
+  id: 'workable',
+  name: 'Workable',
+  protocol: 'Workable v3 API',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('workable', query, location, postedAfter, filters),
+};
+
+export const bamboohrAdapter: JobAdapter = {
+  id: 'bamboohr',
+  name: 'BambooHR',
+  protocol: 'Careers JSON API',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('bamboohr', query, location, postedAfter, filters),
+};
+
+export const ripplingAdapter: JobAdapter = {
+  id: 'rippling',
+  name: 'Rippling',
+  protocol: 'Rippling ATS API',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('rippling', query, location, postedAfter, filters),
+};
+
+export const doverAdapter: JobAdapter = {
+  id: 'dover',
+  name: 'Dover',
+  protocol: 'Dover Jobs API',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('dover', query, location, postedAfter, filters),
+};
+
+export const darwinboxAdapter: JobAdapter = {
+  id: 'darwinbox',
+  name: 'Darwinbox',
+  protocol: 'Enterprise Career API',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('darwinbox', query, location, postedAfter, filters),
+};
+
+export const zohorecruitAdapter: JobAdapter = {
+  id: 'zohorecruit',
+  name: 'Zoho Recruit',
+  protocol: 'Zoho Recruit API',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('zohorecruit', query, location, postedAfter, filters),
+};
+
+export const jsonldAdapter: JobAdapter = {
+  id: 'jsonld',
+  name: 'Direct Career',
+  protocol: 'Schema.org JSON-LD',
+  fetchJobs: (query, location, postedAfter, filters) => fetchFromAtsEngine('jsonld', query, location, postedAfter, filters),
+};
+
+export { normalizeV05Job };

@@ -4,6 +4,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/schema';
 import { useUIStore } from '../store/useUIStore';
 import { adapters, type JobListing } from '../adapters';
+import { normalizeV05Job } from '../adapters/atsEngineAdapter';
+import { searchJobsNaturalLanguage, fetchNewJobsFeed, fetchFilterFacets, fetchGeoLocation, type BackendFilterFacets } from '../utils/backendService';
 import { classifyExperience } from '../utils/experienceClassifier';
 import { dedupeJobs } from '../utils/dedupeJobs';
 import { 
@@ -14,177 +16,19 @@ import {
   Clock, 
   ChevronDown, 
   Square,
-  RotateCw
+  RotateCw,
+  Sparkles,
+  Radar,
+  SlidersHorizontal
 } from 'lucide-react';
 
-// ─── All Indian States, UTs & Major Cities ───────────────────────────────────
-const INDIAN_LOCATIONS: { group: string; items: string[] }[] = [
-  {
-    group: 'Popular Tech Hubs',
-    items: [
-      'Remote',
-      'India (Remote)',
-      'Bengaluru, Karnataka',
-      'Hyderabad, Telangana',
-      'Pune, Maharashtra',
-      'Gurugram, Haryana',
-      'Noida, Uttar Pradesh',
-      'Chennai, Tamil Nadu',
-      'Mumbai, Maharashtra',
-      'Ahmedabad, Gujarat',
-    ],
-  },
-  {
-    group: 'States & Union Territories',
-    items: [
-      'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar', 'Chhattisgarh',
-      'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jharkhand', 'Karnataka',
-      'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya', 'Mizoram',
-      'Nagaland', 'Odisha', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
-      'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
-      'Delhi NCR', 'Chandigarh', 'Jammu and Kashmir', 'Ladakh', 'Puducherry',
-    ],
-  },
-  {
-    group: 'Other Major Cities',
-    items: [
-      'Kochi, Kerala', 'Thiruvananthapuram, Kerala', 'Indore, Madhya Pradesh',
-      'Jaipur, Rajasthan', 'Chandigarh', 'Coimbatore, Tamil Nadu',
-      'Bhubaneswar, Odisha', 'Visakhapatnam, Andhra Pradesh', 'Nagpur, Maharashtra',
-      'Kolkata, West Bengal', 'Surat, Gujarat', 'Vadodara, Gujarat',
-      'Lucknow, Uttar Pradesh', 'Bhopal, Madhya Pradesh', 'Patna, Bihar',
-      'Guwahati, Assam', 'Dehradun, Uttarakhand', 'Mangaluru, Karnataka',
-    ],
-  },
+const SALARY_OPTIONS: { value: string; label: string }[] = [
+  { value: 'all', label: 'Min Salary' },
+  { value: '6', label: '₹6+ LPA' },
+  { value: '10', label: '₹10+ LPA' },
+  { value: '15', label: '₹15+ LPA' },
+  { value: '25', label: '₹25+ LPA' },
 ];
-
-// ─── Preset Tech Roles (Merged Multi-Role Categories) ───────────────────────
-const TECH_ROLES: { group: string; items: string[] }[] = [
-  {
-    group: 'Technical Support & IT Operations',
-    items: [
-      'Technical Support / IT Support Specialist',
-      'L1 / L2 / L3 Application Support Executive',
-      'Desktop & Network Support Engineer',
-      'Cloud Support & IT Operations Specialist',
-    ],
-  },
-  {
-    group: 'Software Engineering & Web Development',
-    items: [
-      'Software Engineer / Full Stack Developer',
-      'Frontend / React / Angular Developer',
-      'Backend / Node.js / Java / Python Developer',
-      'C++ / C# / Golang / PHP Developer',
-    ],
-  },
-  {
-    group: 'Cloud, DevOps & Systems Infrastructure',
-    items: [
-      'DevOps / SRE / Cloud Architect',
-      'System & Network Administrator',
-      'Database Administrator (DBA)',
-      'Embedded Systems & Firmware Engineer',
-    ],
-  },
-  {
-    group: 'Mobile App Engineering',
-    items: [
-      'Android / iOS Developer',
-      'Flutter / React Native Developer',
-    ],
-  },
-  {
-    group: 'AI, Data & Analytics',
-    items: [
-      'Data Science / Machine Learning / AI Engineer',
-      'Data Engineer & Big Data Specialist',
-      'Data Analyst & BI Developer',
-    ],
-  },
-  {
-    group: 'Cybersecurity & Software QA Testing',
-    items: [
-      'Cybersecurity & SOC Analyst / Security Engineer',
-      'QA Automation & SDET Engineer',
-      'Manual Software Tester & Penetration Tester',
-    ],
-  },
-];
-
-// ─── Preset Non-Tech / Corporate & Business Roles (Merged Multi-Role Categories) ───
-const NON_TECH_ROLES: { group: string; items: string[] }[] = [
-  {
-    group: 'Customer Support, BPO & Telecalling',
-    items: [
-      'Customer Support Executive (Voice / Non-Voice / Chat)',
-      'International Voice & BPO Process Associate',
-      'Call Center & Telecalling Executive',
-      'Escalation & Client Support Specialist',
-    ],
-  },
-  {
-    group: 'Sales, Business Development & Commercial',
-    items: [
-      'Business Development Executive / Manager (BDE / BDM)',
-      'Inside Sales & Corporate Account Executive',
-      'Sales Operations & Field Sales Manager',
-    ],
-  },
-  {
-    group: 'Marketing, Digital Ads, SEO & Content',
-    items: [
-      'Digital Marketing & Performance Marketer (PPC / Meta)',
-      'SEO Specialist & Content Strategist',
-      'Social Media & Brand Marketing Manager',
-      'Technical Writer & Copywriter',
-    ],
-  },
-  {
-    group: 'Product Management, UI/UX & Design',
-    items: [
-      'Product Manager & Business Analyst (PM / APM / BA)',
-      'Project Manager & Scrum Master',
-      'UI/UX & Product Designer',
-      'Graphic Designer & Visual / UX Researcher',
-    ],
-  },
-  {
-    group: 'HR, Operations & Finance',
-    items: [
-      'HR Executive / HR Generalist & Recruiter',
-      'Talent Acquisition Specialist & HRBP',
-      'Operations & Customer Success Manager (CSM)',
-      'Finance, Accounts & Financial Analyst',
-    ],
-  },
-];
-
-// ─── Preset Company Tiers for India ──────────────────────────────────────────
-const COMPANY_TIERS: Record<string, string[]> = {
-  maang: [
-    'google', 'microsoft', 'amazon', 'apple', 'meta', 'facebook',
-    'netflix', 'adobe', 'uber', 'atlassian', 'salesforce', 'linkedin',
-    'nvidia', 'twosigma', 'stripe',
-  ],
-  unicorns: [
-    'swiggy', 'zomato', 'zepto', 'blinkit', 'razorpay', 'cred',
-    'groww', 'zerodha', 'phonepe', 'paytm', 'meesho', 'unacademy',
-    'postman', 'browserstack', 'urban company', 'nykaa', 'ola',
-    'dream11', 'cars24', 'eruditus', 'spinny',
-  ],
-  mnc: [
-    'tcs', 'tata consultancy', 'infosys', 'wipro', 'hcl', 'tech mahindra',
-    'cognizant', 'accenture', 'capgemini', 'lTIMindtree', 'deloitte',
-    'pwc', 'ey', 'kpmg', 'ibm', 'oracle', 'cisco', 'sap', 'intel',
-    'samsung', 'goldman sachs', 'jpmorgan', 'morgan stanley',
-  ],
-  product: [
-    'intuit', 'paypal', 'booking.com', 'expedia', 'servicenow',
-    'workday', 'snowflake', 'databricks', 'hubspot', 'zendesk',
-    'twilio', 'freshworks', 'chargebee', 'clevertap',
-  ],
-};
 
 const parseSalaryToLpa = (salaryStr?: string): number | null => {
   if (!salaryStr || salaryStr === 'Not Specified') return null;
@@ -221,51 +65,6 @@ interface FilterOption {
   value: string;
   label: string;
 }
-
-const DATE_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'All dates' },
-  { value: '24h', label: 'Past 24 hours' },
-  { value: '3d', label: 'Past 3 days' },
-  { value: '7d', label: 'Past 7 days' },
-  { value: '14d', label: 'Past 14 days' },
-  { value: '30d', label: 'Past 30 days' },
-];
-
-const EXPERIENCE_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'All experience' },
-  { value: 'fresher', label: 'Fresher (0-1 yrs)' },
-  { value: 'junior', label: 'Junior (1-3 yrs)' },
-  { value: 'mid', label: 'Mid-level (3-5 yrs)' },
-  { value: 'senior', label: 'Senior (5+ yrs)' },
-];
-
-const WORK_MODE_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'All Modes' },
-  { value: 'remote', label: 'Remote / WFH' },
-  { value: 'hybrid', label: 'Hybrid' },
-  { value: 'onsite', label: 'On-Site' },
-];
-
-const JOB_TYPE_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'All Types' },
-  { value: 'fulltime', label: 'Full-Time' },
-  { value: 'internship', label: 'Internship' },
-  { value: 'contract', label: 'Contract' },
-];
-
-const SALARY_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'Min Salary' },
-  { value: '6', label: '₹6+ LPA' },
-  { value: '10', label: '₹10+ LPA' },
-  { value: '15', label: '₹15+ LPA' },
-];
-
-const TIER_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'Company Tier' },
-  { value: 'maang', label: 'MAANG / Tech Giants' },
-  { value: 'unicorns', label: 'Indian Unicorns' },
-  { value: 'mnc', label: 'Global MNCs' },
-];
 
 interface CustomFilterSelectProps {
   id?: string;
@@ -610,6 +409,26 @@ export const SearchView: React.FC = () => {
   const [minSalary, setMinSalary] = useState('all');
   const [companyTier, setCompanyTier] = useState('all');
   const [jobMode, setJobMode] = useState<'tech' | 'nontech'>('tech');
+  const [nlQuery, setNlQuery] = useState('');
+  const [skillsFilter, setSkillsFilter] = useState('');
+  const [excludeCompanies, setExcludeCompanies] = useState('');
+  const [visaOnly, setVisaOnly] = useState(false);
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [facets, setFacets] = useState<BackendFilterFacets | null>(null);
+  const [geoSuggestion, setGeoSuggestion] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchFilterFacets().then((res) => {
+      if (active && res.ok && res.data) setFacets(res.data);
+    });
+    fetchGeoLocation().then((res) => {
+      if (active && res.ok && res.data?.suggested_location) {
+        setGeoSuggestion(res.data.suggested_location);
+      }
+    });
+    return () => { active = false; };
+  }, []);
   
   // Navigation & Progress States
   const foundJobs = useDiscoveredJobsStore(s => s.foundJobs);
@@ -641,7 +460,79 @@ export const SearchView: React.FC = () => {
   const [sourceCounts, setSourceCounts] = useState<Record<string, number>>({});
   const [loadingPhase, setLoadingPhase] = useState<string>('');
 
-  const activeRoleGroups = jobMode === 'tech' ? TECH_ROLES : NON_TECH_ROLES;
+  const { activeRoleGroups, roleSlugByLabel } = useMemo(() => {
+    const cats = facets?.role_categories;
+    if (!cats) return { activeRoleGroups: [], roleSlugByLabel: new Map<string, string>() };
+    const slugMap = new Map<string, string>();
+    const nonTechKeys = new Set(['sales_business_dev', 'marketing_growth', 'hr_finance_ops', 'customer_service']);
+    const groups: { group: string; items: string[] }[] = [];
+    for (const [key, cat] of Object.entries(cats)) {
+      const isNonTech = nonTechKeys.has(key) || /sales|marketing|finance|hr|customer/i.test(cat.label);
+      for (const sub of cat.sub_roles || []) {
+        slugMap.set(sub.label, sub.slug);
+      }
+      if ((jobMode === 'nontech' && isNonTech) || (jobMode === 'tech' && !isNonTech)) {
+        groups.push({ group: cat.label, items: (cat.sub_roles || []).map((s) => s.label) });
+      }
+    }
+    return { activeRoleGroups: groups, roleSlugByLabel: slugMap };
+  }, [facets, jobMode]);
+
+  const locationGroups = useMemo(() => {
+    const groups: { group: string; items: string[] }[] = [];
+    const topLocs = Object.keys(facets?.top_locations || {});
+    if (geoSuggestion || topLocs.length > 0) {
+      const items = Array.from(new Set(['Remote', ...(geoSuggestion ? [geoSuggestion] : []), ...topLocs])).slice(0, 20);
+      groups.push({ group: 'Live Backend Locations', items });
+    }
+    const countries = Object.keys(facets?.countries || {});
+    if (countries.length > 0) {
+      groups.push({ group: 'Countries', items: countries.slice(0, 15) });
+    }
+    return groups;
+  }, [facets, geoSuggestion]);
+
+  const dateOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Dates' },
+    ...(facets?.filter_options?.date_ranges || []).map((d) => ({ value: d.value, label: d.label })),
+  ], [facets]);
+
+  const experienceOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Experience' },
+    ...(facets?.filter_options?.experience_levels || []),
+  ], [facets]);
+
+  const workModeOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Modes' },
+    ...(facets?.filter_options?.work_modes || []),
+  ], [facets]);
+
+  const jobTypeOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'All Types' },
+    ...(facets?.filter_options?.job_types || []),
+  ], [facets]);
+
+  const tierOptions: FilterOption[] = useMemo(() => [
+    { value: 'all', label: 'Company Tier' },
+    ...(facets?.filter_options?.company_tiers || []).map((t) => ({ value: String(t.value), label: t.label })),
+  ], [facets]);
+
+  const popularPresets = useMemo(() => {
+    const firstRole = activeRoleGroups[0]?.items[0];
+    const secondRole = activeRoleGroups[1]?.items[0] || firstRole;
+    if (!firstRole) return [];
+    const presets = [{ label: 'Remote', role: firstRole, loc: 'Remote' }];
+    if (geoSuggestion) presets.push({ label: geoSuggestion, role: firstRole, loc: geoSuggestion });
+    const topCity = Object.keys(facets?.top_locations || {}).find((l) => l.toLowerCase() !== 'remote');
+    if (topCity && topCity !== geoSuggestion) presets.push({ label: topCity, role: secondRole, loc: topCity });
+    return presets;
+  }, [activeRoleGroups, facets, geoSuggestion]);
+
+  const totalBackendCompanies = useMemo(
+    () => Object.values(facets?.catalog_ats_engines || {}).reduce((acc, n) => acc + n, 0),
+    [facets]
+  );
+
   const accentColor = jobMode === 'tech' ? 'rgba(91,140,255,1)' : 'rgba(242,184,75,1)';
 
   // Toggle a role in/out of selectedRoles
@@ -697,7 +588,7 @@ export const SearchView: React.FC = () => {
     currentWorkMode: string,
     currentJobType: string,
     currentMinSalary: string,
-    currentTier: string
+    _currentTier: string
   ) => {
     if (rawJobs.length === 0) {
       setResults([]);
@@ -785,22 +676,7 @@ export const SearchView: React.FC = () => {
       });
     }
 
-    // Tier filter
-    if (currentTier !== 'all') {
-      const tierCompanies = COMPANY_TIERS[currentTier] || [];
-      sortedResults = sortedResults.filter(job => {
-        const companyLower = job.company.toLowerCase().trim();
-        if (!companyLower || companyLower.length < 2) return false;
-        return tierCompanies.some(name => {
-          if (companyLower === name) return true;
-          if (companyLower.includes(name)) return true;
-          if (name.length > 3 && companyLower.length > 3 && name.includes(companyLower)) return true;
-          return false;
-        });
-      });
-    }
-
-        setResults(sortedResults);
+    setResults(sortedResults);
   }, []);
 
   // Filter re-execution
@@ -810,9 +686,11 @@ export const SearchView: React.FC = () => {
     }
   }, [rawListings, postedAfter, experienceLevel, workMode, jobType, minSalary, companyTier, runPipeline]);
 
-  const handleSearch = async (e?: React.FormEvent) => {
-    if (e)     if (e) e.preventDefault();
-    if (selectedRoles.length === 0) {
+  const handleSearch = async (e?: React.FormEvent, rolesOverride?: string[], locOverride?: string) => {
+    if (e) e.preventDefault();
+    const activeRoles = rolesOverride ?? selectedRoles;
+    const activeLoc = locOverride ?? locQuery;
+    if (activeRoles.length === 0) {
       alert('Please select at least one role from the dropdown.');
       return;
     }
@@ -839,7 +717,7 @@ export const SearchView: React.FC = () => {
     if (isRescan) {
       searchCacheRef.current.clear();
     }
-    const cacheKey = `${jobMode}:${selectedRoles.sort().join(',')}:${locQuery}:${postedAfter}`;
+    const cacheKey = `${jobMode}:${[...activeRoles].sort().join(',')}:${activeLoc}:${postedAfter}`;
     const cachedJobs = !isRescan ? searchCacheRef.current.get(cacheKey) : null;
 
     if (cachedJobs && cachedJobs.length > 0) {
@@ -852,9 +730,13 @@ export const SearchView: React.FC = () => {
       setResults([]);
     }
 
-    // Per-adapter parallel streaming execution using comma-separated JobScrap keywords
-    const expandedQueries = Array.from(new Set(selectedRoles.flatMap(r => expandRoleToQueries(r))));
+    // Per-adapter parallel streaming execution using backend role_preset slugs when available
+    const presetSlugs = activeRoles
+      .map(r => roleSlugByLabel.get(r))
+      .filter((s): s is string => Boolean(s));
+    const expandedQueries = Array.from(new Set(activeRoles.flatMap(r => expandRoleToQueries(r))));
     const combinedQuery = expandedQueries.join(',');
+    const combinedPreset = presetSlugs.length === activeRoles.length ? presetSlugs.join(',') : undefined;
     const tasks = activeAdapters.map(adapter => ({ adapter, query: combinedQuery }));
     const totalTasks = tasks.length;
     let completedTasks = 0;
@@ -862,14 +744,25 @@ export const SearchView: React.FC = () => {
 
     const taskPromises = tasks.map(async ({ adapter, query }) => {
       if (isAbortedRef.current || controller.signal.aborted) return [];
-      const roleKey = `${adapter.id}:${query.trim().toLowerCase()}:${locQuery.trim().toLowerCase()}:${postedAfter}`;
+      const searchFilters = {
+        workMode,
+        jobType,
+        experienceLevel,
+        minSalaryLpa: minSalary,
+        tier: companyTier,
+        rolePreset: combinedPreset,
+        skills: skillsFilter,
+        excludeCompanies,
+        visaSponsored: visaOnly ? 'true' : undefined,
+      };
+      const roleKey = `${adapter.id}:${combinedPreset || query.trim().toLowerCase()}:${activeLoc.trim().toLowerCase()}:${postedAfter}:${workMode}:${jobType}:${experienceLevel}:${minSalary}:${companyTier}:${skillsFilter}:${excludeCompanies}:${visaOnly}`;
       
       let fetched: JobListing[] = [];
       if (searchCacheRef.current.has(roleKey)) {
         fetched = searchCacheRef.current.get(roleKey) || [];
       } else {
         try {
-          fetched = await adapter.fetchJobs(query.trim(), locQuery.trim(), postedAfter);
+          fetched = await adapter.fetchJobs(query.trim(), activeLoc.trim(), postedAfter, searchFilters);
           if (isAbortedRef.current || controller.signal.aborted) return [];
           if (Array.isArray(fetched) && fetched.length > 0) {
             searchCacheRef.current.set(roleKey, fetched);
@@ -908,9 +801,53 @@ export const SearchView: React.FC = () => {
       setLoadingPhase('Search completed successfully.');
       const finalDeduped = dedupeJobs(rawListingsRef.current);
       useDiscoveredJobsStore.getState().setFoundJobs(finalDeduped);
-      useDiscoveredJobsStore.getState().setLastSearch(selectedRoles.join(', '), locQuery);
+      useDiscoveredJobsStore.getState().setLastSearch(activeRoles.join(', '), activeLoc);
       useDiscoveredJobsStore.getState().setIsSearching(false);
     }
+  };
+
+  const handleNaturalLanguageSearch = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const q = nlQuery.trim();
+    if (!q) return;
+    setIsLoading(true);
+    setHasSearched(true);
+    setSearchProgress(35);
+    setLoadingPhase(`Parsing natural-language filters for "${q}"...`);
+    let res = await searchJobsNaturalLanguage(q, false, 50);
+    if (!res.ok || !res.data?.jobs?.length) {
+      res = await searchJobsNaturalLanguage(q, true, 50);
+    }
+    setSearchProgress(100);
+    setIsLoading(false);
+    const items = (res.ok && res.data?.jobs ? res.data.jobs : []).map((j: any) => normalizeV05Job(j, j.source || 'ats'));
+    rawListingsRef.current = items;
+    setRawListings(items);
+    setSourceCounts({ 'AI / NL Search': items.length });
+    setLoadingPhase(items.length > 0 ? 'Natural-language search completed.' : 'No matching jobs found.');
+    const finalDeduped = dedupeJobs(items);
+    useDiscoveredJobsStore.getState().setFoundJobs(finalDeduped);
+    useDiscoveredJobsStore.getState().setLastSearch(q, 'Natural Language');
+    useDiscoveredJobsStore.getState().setIsSearching(false);
+  };
+
+  const handleCareerRadarFeed = async () => {
+    setIsLoading(true);
+    setHasSearched(true);
+    setSearchProgress(40);
+    setLoadingPhase('Fetching newly opened ATS jobs from the last 24 hours...');
+    const res = await fetchNewJobsFeed(24, undefined, 50);
+    setSearchProgress(100);
+    setIsLoading(false);
+    const items = (res.ok && res.data?.jobs ? res.data.jobs : []).map((j: any) => normalizeV05Job(j, j.source || 'ats'));
+    rawListingsRef.current = items;
+    setRawListings(items);
+    setSourceCounts({ 'Career Radar (24h)': items.length });
+    setLoadingPhase(items.length > 0 ? 'Career Radar loaded fresh openings.' : 'No new openings in last 24h.');
+    const finalDeduped = dedupeJobs(items);
+    useDiscoveredJobsStore.getState().setFoundJobs(finalDeduped);
+    useDiscoveredJobsStore.getState().setLastSearch('24h New ATS Openings', 'Career Radar');
+    useDiscoveredJobsStore.getState().setIsSearching(false);
   };
 
   // handleSaveToTracker is managed in FoundJobsView
@@ -941,7 +878,9 @@ export const SearchView: React.FC = () => {
                   Direct-to-Company Job Search
                 </h2>
                 <p className="text-[11px] text-text-muted">
-                  Queries Greenhouse, Ashby HQ, Lever, SmartRecruiters &amp; Workday CX across 3,197+ employers
+                  {totalBackendCompanies > 0
+                    ? `Live across ${Object.keys(facets?.catalog_ats_engines || {}).length} ATS engines & ${totalBackendCompanies.toLocaleString()} backend-cataloged employers`
+                    : 'Connect to JobScrap backend to load live ATS engines and company catalog'}
                 </p>
               </div>
             </div>
@@ -997,9 +936,9 @@ export const SearchView: React.FC = () => {
                 id="location-input"
                 value={locQuery}
                 onChange={setLocQuery}
-                placeholder="Location (e.g. Remote, Bengaluru, Pune, Mumbai)"
+                placeholder={geoSuggestion ? `Location (e.g. Remote, ${geoSuggestion})` : 'Location (fetched from backend)'}
                 icon={<MapPin className="h-4 w-4" />}
-                groups={INDIAN_LOCATIONS}
+                groups={locationGroups}
               />
 
               <button
@@ -1019,33 +958,33 @@ export const SearchView: React.FC = () => {
             </div>
 
             {/* Quick Filter Selects Ribbon */}
-            <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+            <div className="pt-2 border-t space-y-2.5" style={{ borderColor: 'var(--border-subtle)' }}>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
                 <CustomFilterSelect
                   value={dateOption}
                   onChange={handleDateOptionChange}
-                  options={DATE_OPTIONS}
+                  options={dateOptions}
                   placeholder="All Dates"
                 />
 
                 <CustomFilterSelect
                   value={experienceLevel}
                   onChange={setExperienceLevel}
-                  options={EXPERIENCE_OPTIONS}
+                  options={experienceOptions}
                   placeholder="All Experience"
                 />
 
                 <CustomFilterSelect
                   value={workMode}
                   onChange={setWorkMode}
-                  options={WORK_MODE_OPTIONS}
+                  options={workModeOptions}
                   placeholder="All Modes"
                 />
 
                 <CustomFilterSelect
                   value={jobType}
                   onChange={setJobType}
-                  options={JOB_TYPE_OPTIONS}
+                  options={jobTypeOptions}
                   placeholder="All Types"
                 />
 
@@ -1059,30 +998,104 @@ export const SearchView: React.FC = () => {
                 <CustomFilterSelect
                   value={companyTier}
                   onChange={setCompanyTier}
-                  options={TIER_OPTIONS}
+                  options={tierOptions}
                   placeholder="Company Tier"
                 />
               </div>
+
+              {showAdvancedFilters && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 animate-fade-in">
+                  <input
+                    type="text"
+                    value={skillsFilter}
+                    onChange={(e) => setSkillsFilter(e.target.value)}
+                    placeholder="Required skills (e.g. python, fastapi, aws)"
+                    className="h-9 px-3 rounded-xl border text-xs outline-none text-text-primary"
+                    style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+                  />
+                  <input
+                    type="text"
+                    value={excludeCompanies}
+                    onChange={(e) => setExcludeCompanies(e.target.value)}
+                    placeholder="Exclude companies (e.g. TCS, Infosys)"
+                    className="h-9 px-3 rounded-xl border text-xs outline-none text-text-primary"
+                    style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+                  />
+                  <label
+                    className="h-9 px-3 rounded-xl border text-xs flex items-center justify-between cursor-pointer text-text-secondary"
+                    style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+                  >
+                    <span>Visa Sponsorship Only</span>
+                    <input
+                      type="checkbox"
+                      checked={visaOnly}
+                      onChange={(e) => setVisaOnly(e.target.checked)}
+                      className="h-4 w-4 accent-cyan-500"
+                    />
+                  </label>
+                </div>
+              )}
             </div>
           </form>
 
-          {/* Quick Preset Filter Chips */}
+          {/* Natural Language Search + Career Radar Bar */}
+          <form onSubmit={handleNaturalLanguageSearch} className="flex flex-col sm:flex-row gap-2 pt-1">
+            <div className="relative flex-1">
+              <Sparkles size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-cyan-400" />
+              <input
+                type="text"
+                value={nlQuery}
+                onChange={(e) => setNlQuery(e.target.value)}
+                placeholder='Ask in plain English (e.g. "remote python roles in fintech 0-2 yoe paying >15 LPA")'
+                className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs outline-none text-text-primary focus:border-cyan-500/50"
+                style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+              />
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="submit"
+                disabled={isLoading || !nlQuery.trim()}
+                className="h-9 px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 text-cyan-400 hover:border-cyan-500/50 transition-colors cursor-pointer disabled:opacity-50"
+                style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
+              >
+                <Sparkles size={13} />
+                <span>Smart NL Search</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCareerRadarFeed}
+                disabled={isLoading}
+                className="h-9 px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 text-emerald-400 hover:border-emerald-500/50 transition-colors cursor-pointer disabled:opacity-50"
+                style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
+                title="Load newly discovered direct-ATS jobs from the last 24h"
+              >
+                <Radar size={13} />
+                <span>24h Radar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAdvancedFilters((v) => !v)}
+                className="h-9 px-3 rounded-xl border text-xs font-medium flex items-center gap-1.5 text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                style={{ background: 'var(--bg-surface-raised)', borderColor: showAdvancedFilters ? 'var(--accent-primary)' : 'var(--border-subtle)' }}
+              >
+                <SlidersHorizontal size={13} />
+                <span>More Filters</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Quick Preset Filter Chips (derived from backend /filters & /geo) */}
+          {popularPresets.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
             <span className="text-xs font-medium text-text-muted mr-1">Popular:</span>
-            {[
-              { label: 'Remote Only', role: 'Software Engineer / Full Stack Developer', loc: 'Remote' },
-              { label: 'Bengaluru Tech Hub', role: 'Software Engineer / Full Stack Developer', loc: 'Bengaluru, Karnataka' },
-              { label: 'Technical Support', role: 'Technical Support / IT Support Specialist', loc: 'India (Remote)' },
-              { label: 'Fresher Friendly', role: 'Frontend / React / Angular Developer', loc: 'Remote' },
-              { label: 'Pune', role: 'Backend / Node.js / Java / Python Developer', loc: 'Pune, Maharashtra' }
-            ].map((preset, idx) => (
+            {popularPresets.map((preset, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => {
                   setSelectedRoles([preset.role]);
                   setLocQuery(preset.loc);
-                  handleSearch();
+                  handleSearch(undefined, [preset.role], preset.loc);
                 }}
                 className="text-xs font-medium px-2.5 py-1 rounded-lg border text-text-secondary hover:text-text-primary hover:border-primary/40 transition-colors cursor-pointer select-none"
                 style={{ background: 'var(--bg-surface-raised)', borderColor: 'var(--border-subtle)' }}
@@ -1091,6 +1104,7 @@ export const SearchView: React.FC = () => {
               </button>
             ))}
           </div>
+          )}
         </div>
 
         {/* ══════════════════════════════════════════════════════════════
