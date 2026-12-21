@@ -2,7 +2,7 @@
 
 **Local-First Direct-to-Company Job Discovery Platform & ATS Resume Studio**
 
-`v0.0.1` &middot; React 19 + TypeScript &middot; FastAPI + JobScrap `v0.6.0-alpha` &middot; MIT License
+`v0.0.1` &middot; React 19 + TypeScript &middot; FastAPI + JobScrap `0.5.0-alpha` (`1f232d9`) &middot; MIT License
 
 ---
 
@@ -10,7 +10,7 @@
 
 **JobFinder** is an open-source, local-first career workspace and job discovery application powered by **[JobScrap](https://github.com/bytebldr/jobscrap)**.
 
-Instead of relying on third-party job boards that introduce stale listings, tracking redirects, and broken links, JobFinder queries corporate Applicant Tracking System (ATS) APIs directly across **3,817+ pre-indexed employers** via your local Python backend. Every job links directly to the employer's official career page, while all candidate profiles, resumes, and application records remain stored locally on your device in IndexedDB.
+Instead of relying on third-party job boards that introduce stale listings, tracking redirects, and broken links, JobFinder queries corporate Applicant Tracking System (ATS) APIs directly across **74,466 pre-indexed employers** (`74,282` direct ATS boards + `184` custom JSON-LD portals) via your local Python backend. Every job links directly to the employer's official career page, while all candidate profiles, resumes, and application records remain stored locally on your device in IndexedDB.
 
 ```
 +------------------------------------------------------------------------+
@@ -27,11 +27,10 @@ Instead of relying on third-party job boards that introduce stale listings, trac
                           REST API (Port 8000)
                                     v
 +------------------------------------------------------------------------+
-|  Backend (JobScrap v0.6.0-alpha - FastAPI + SQLite FTS5)               |
-|    - 12 Engines: Greenhouse, Ashby HQ, Lever, SmartRecruiters,         |
-|      Workday CX, Workable, BambooHR, Rippling, Dover, Darwinbox,       |
-|      Zoho Recruit & Schema.org JSON-LD (Custom Portals)                |
-|    - 3,817+ Employers (SQLite FTS5 BM25) + Auto-Resolver + Match Score |
+|  Backend (JobScrap 0.5.0-alpha - FastAPI + SQLite FTS5)                |
+|    - 24 ATS Engines + Custom Schema.org JSON-LD Portals                |
+|    - 74,466 Employers (SQLite FTS5 BM25) + Auto-Resolver + Match Score |
+|    - Security Headers, Rate Limiting & Source Health Diagnostics       |
 |    - Isolated Multi-Scraper Directory: backend/scrapers/<id>/          |
 +------------------------------------------------------------------------+
 ```
@@ -42,28 +41,23 @@ Instead of relying on third-party job boards that introduce stale listings, trac
 
 ### 1. Direct-to-Company ATS Job Discovery
 
-Powered by **[JobScrap](https://github.com/bytebldr/jobscrap)** (`backend/jobscrap/`), JobFinder extracts active openings directly from official corporate career portals with zero cloud scraping dependencies:
+Powered by **[JobScrap](https://github.com/bytebldr/jobscrap)** (`backend/jobscrap/`), JobFinder extracts active openings directly from official corporate career portals with zero cloud scraping dependencies.
 
-| Engine | Protocol | Coverage |
-|---|---|---|
-| **Greenhouse** | Board JSON API | Full board extraction |
-| **Ashby HQ** | GraphQL (`ApiJobBoardWithTeams`) | Full board + team mapping |
-| **Lever** | Postings v0 JSON API | Full board extraction |
-| **SmartRecruiters** | Postings v1 REST API | Offset pagination |
-| **Workday CX** | Career Experience REST API | Offset pagination |
-| **Workable** | Workable v3 Jobs API | Full board extraction |
-| **BambooHR** | Careers JSON API | Full board extraction |
-| **Rippling** | Rippling ATS REST API | Full board extraction |
-| **Dover** | Dover Jobs API | Full board extraction |
-| **Darwinbox** | Enterprise Career API | Full board extraction |
-| **Zoho Recruit** | Zoho Recruit API | Full board extraction |
-| **Direct Career** | Schema.org `JobPosting` JSON-LD | Custom career portals |
+**Supported Backend Engines (24 native ATS engines + `custom` JSON-LD alias):**
 
-- **3,817+ Pre-Indexed Employers**: Instant company and job lookup backed by SQLite FTS5 BM25 ranking.
+| Category | Engines |
+|---|---|
+| **Modern Cloud ATS** | Greenhouse, Ashby HQ, Lever, SmartRecruiters, Workable, BambooHR, Rippling, Dover, Breezy HR, Personio, Recruitee, Teamtailor |
+| **Enterprise & Global ATS** | Workday CX, iCIMS, Oracle Cloud HCM, Taleo, SAP SuccessFactors, Dayforce, UKG, Paylocity, Paycom |
+| **India-Focused ATS** | Darwinbox, Zoho Recruit |
+| **Custom Career Portals** | Schema.org `JobPosting` JSON-LD (`jsonld` / `custom`) |
+
+- **74,466 Pre-Indexed Employers**: Instant company and job lookup backed by SQLite FTS5 BM25 ranking (`74,282` ATS + `184` custom portals).
 - **Dynamic Backend Filters**: Role categories, locations, work modes, experience levels, salary tiers, and company tiers are loaded live from `GET /filters` and `GET /geo`.
 - **Smart NL Search & 24h Career Radar**: Query in plain English (`POST /search/nl`) or pull newly opened roles from the last 24 hours.
 - **Profile Skill Match Scoring**: Score and rank live ATS openings (`POST /match`) against your saved profile skills with `% Match` badges.
 - **Multi-Scraper Engine Manager**: Install the official **[JobScrap](https://github.com/bytebldr/jobscrap)** engine or any other GitHub scraper into isolated directories under `backend/scrapers/<id>/`, switch active preference, or delete custom scrapers from **Settings -> JobScrap Scrapers**.
+- **Hardening & Diagnostics**: Built-in security headers (`nosniff`, `DENY`, `no-referrer`), per-IP rate limiting, optional `X-API-Key` protection, and snapshot health reporting via `GET /sources/health`.
 
 ### 2. Application Tracker & Pipeline
 
@@ -106,7 +100,7 @@ jobfinder/
 ├── backend/
 │   ├── jobscrap/              # JobScrap Direct Career Engine (FastAPI + SQLite FTS5)
 │   │   ├── api.py             # REST API (/health, /filters, /search, /search/nl, /match, /scrapers, ...)
-│   │   └── jobscrap/          # 12 ATS engines, 3,817+ company catalog, resolver, dedup, JobStore
+│   │   └── jobscrap/          # 24 ATS engines + JSON-LD, 74,466 employer catalog, resolver, dedup, JobStore
 │   ├── scrapers/              # Isolated multi-scraper install directory (registry.json + <id>/)
 │   └── scraper_manager.py     # Install, select, and delete GitHub scrapers under backend/scrapers/
 │
@@ -161,14 +155,19 @@ When running the local FastAPI server on port `8000`, the following endpoints ar
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/health` | Service status, version, catalog size, and stored job counts |
+| `GET` | `/sources/health` | Measured snapshot quality and source health diagnostics |
 | `GET` | `/stats` | Employer breakdown by ATS engine, tier, and industry |
 | `GET` | `/filters` | Live filter facets, role categories, locations, and options for the UI |
 | `GET` | `/geo` | Client geo-location suggestion with remote recommendation |
 | `GET` | `/companies` | SQLite FTS5 BM25 search across cataloged employers |
 | `GET` | `/companies/{target}/jobs` | Live job extraction for a specific company or domain |
 | `GET` | `/search` | Filtered/Boolean FTS5 search against `jobs.db` (or `live=true` for live ATS sweep) |
+| `GET` | `/jobs/{job_id}/details` | Fetch and cache full job description and enriched fields on demand |
 | `POST` | `/search/nl` | Natural-language prompt search (`{"prompt": "...", "live": false}`) |
 | `POST` | `/match` | Score and rank live ATS jobs against candidate skills & resume text |
+| `GET` | `/watches` | List saved-search webhook watches (webhook URLs redacted) |
+| `POST` | `/watches` | Register a saved-search webhook alert |
+| `DELETE` | `/watches/{watch_id}` | Remove a saved-search webhook alert |
 | `GET` | `/pulse` | Company hiring velocity (newly opened vs closed roles) |
 | `POST` | `/sync` | Queue a background incremental sync across matching companies |
 | `GET` | `/scrapers` | List installed scrapers in `backend/scrapers/` and active preference |
