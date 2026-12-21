@@ -1,7 +1,7 @@
 {
   "version": "v0.6.0-alpha",
-  "commit": "203fd1e0d288c423d5d031aba7adbeb5fbad2b81",
-  "shortCommit": "203fd1e",
-  "date": "2026-12-20",
-  "message": "docs: update README architecture diagram, role categories, and API reference"
+  "commit": "1f232d9c50298a471af95aa42071fd855ec20a30",
+  "shortCommit": "1f232d9",
+  "date": "2026-12-21",
+  "message": "docs: add JobFinder companion web app section to README"
 }

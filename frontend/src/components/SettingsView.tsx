@@ -50,7 +50,16 @@ import {
   Wifi
 } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
-import { getBackendUrl, setBackendUrl, pingBackend } from '../utils/backendService';
+import {
+  getBackendUrl,
+  setBackendUrl,
+  pingBackend,
+  fetchScrapersList,
+  installScraperEngine,
+  selectActiveScraper,
+  deleteInstalledScraper,
+  type InstalledScraperEntry
+} from '../utils/backendService';
 
 const CURRENT_VERSION = 'v0.0.1';
 
@@ -60,6 +69,8 @@ export const SettingsView: React.FC = () => {
     setDefaultReminderDays, 
     enabledAdapters, 
     toggleAdapter, 
+    activeScraperId,
+    setActiveScraperId,
     theme, 
     setTheme 
   } = useUIStore();
@@ -105,6 +116,64 @@ export const SettingsView: React.FC = () => {
   const [backendUrl, setBackendUrlState] = useState<string>(getBackendUrl());
   const [isTestingBackend, setIsTestingBackend] = useState(false);
   const [backendPingResult, setBackendPingResult] = useState<{ ok: boolean; latencyMs?: number; version?: string; engine?: string; error?: string } | null>(null);
+  const [installedScrapers, setInstalledScrapers] = useState<InstalledScraperEntry[]>([]);
+  const [scrapersDir, setScrapersDir] = useState<string>('backend/scrapers');
+  const [newScraperId, setNewScraperId] = useState('');
+  const [newScraperName, setNewScraperName] = useState('');
+  const [newScraperRepo, setNewScraperRepo] = useState('');
+  const [isInstallingScraper, setIsInstallingScraper] = useState(false);
+  const [scraperMgrMsg, setScraperMgrMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+
+  const loadScrapers = async () => {
+    const res = await fetchScrapersList();
+    if (res.ok && res.data) {
+      setInstalledScrapers(res.data.scrapers || []);
+      setScrapersDir(res.data.scrapers_dir || 'backend/scrapers');
+      if (res.data.active_scraper) {
+        setActiveScraperId(res.data.active_scraper);
+      }
+    }
+  };
+
+  const handleInstallScraper = async (id: string, name: string, repoUrl: string) => {
+    setIsInstallingScraper(true);
+    setScraperMgrMsg(null);
+    const res = await installScraperEngine(id, name, repoUrl, true);
+    setIsInstallingScraper(false);
+    if (res.ok && res.data) {
+      setActiveScraperId(res.data.active_scraper);
+      setScraperMgrMsg({ text: `Installed and activated "${res.data.scraper.name}" in ${res.data.scraper.path}` });
+      setNewScraperId('');
+      setNewScraperName('');
+      setNewScraperRepo('');
+      await loadScrapers();
+    } else {
+      setScraperMgrMsg({ text: res.error || 'Failed to install scraper.', isError: true });
+    }
+  };
+
+  const handleSelectScraper = async (id: string) => {
+    setScraperMgrMsg(null);
+    const res = await selectActiveScraper(id);
+    if (res.ok && res.data) {
+      setActiveScraperId(res.data.active_scraper);
+      setScraperMgrMsg({ text: `Switched active scraper preference to "${res.data.scraper.name}".` });
+    } else {
+      setScraperMgrMsg({ text: res.error || 'Failed to switch scraper.', isError: true });
+    }
+  };
+
+  const handleDeleteScraper = async (id: string) => {
+    setScraperMgrMsg(null);
+    const res = await deleteInstalledScraper(id);
+    if (res.ok && res.data) {
+      setActiveScraperId(res.data.active_scraper);
+      setScraperMgrMsg({ text: `Deleted scraper "${id}" from backend/scrapers/.` });
+      await loadScrapers();
+    } else {
+      setScraperMgrMsg({ text: res.error || 'Failed to delete scraper.', isError: true });
+    }
+  };
 
   const handleSaveAndTestBackend = async (overrideUrl?: string) => {
     const targetUrl = overrideUrl !== undefined ? overrideUrl : backendUrl;
@@ -171,7 +240,10 @@ export const SettingsView: React.FC = () => {
     // Check JobScrap Backend via unified backendService
     pingBackend().then(res => {
       setJobspyStatus(res.ok ? 'running' : 'offline');
-      if (res.ok) setBackendPingResult(res);
+      if (res.ok) {
+        setBackendPingResult(res);
+        loadScrapers();
+      }
     }).catch(() => setJobspyStatus('offline'));
 
     // Load Database Jobs
@@ -797,6 +869,134 @@ export const SettingsView: React.FC = () => {
                 <p className="text-[10px] text-text-muted leading-relaxed">
                   📱 <strong>Mobile Note:</strong> When running on Android phone, <code className="text-cyan-300">localhost</code> refers to the phone itself. To connect to your PC's Python scraper, enter your PC's local Wi-Fi IP (e.g. <code className="text-cyan-300">http://192.168.1.15:8000</code>). If no backend is running, JobFinder will seamlessly use direct live APIs and verified datasets.
                 </p>
+              </div>
+
+              {/* Multi-Scraper Directory & Preference Manager */}
+              <div className="p-4 rounded-2xl border space-y-4" style={{ background: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-text-primary flex items-center space-x-2">
+                      <Download className="h-4 w-4 text-emerald-400" />
+                      <span>Scraper Engine Manager</span>
+                    </h4>
+                    <p className="text-[10px] text-text-muted mt-0.5">
+                      Install our official JobScrap engine or any GitHub scraper into isolated directories under <code className="text-cyan-300">{scrapersDir}</code>.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isInstallingScraper || jobspyStatus !== 'running'}
+                    onClick={() => handleInstallScraper('jobscrap', 'JobScrap (Official Direct-to-Company)', 'https://github.com/bytebldr/jobscrap')}
+                    className="btn-primary text-[11px] px-3 py-1.5 font-bold flex items-center space-x-1.5 shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    <Download size={12} />
+                    <span>{isInstallingScraper ? 'Installing...' : 'Install / Sync Official JobScrap'}</span>
+                  </button>
+                </div>
+
+                {/* Installed Scrapers List */}
+                {installedScrapers.length > 0 && (
+                  <div className="space-y-2">
+                    {installedScrapers.map((sc) => {
+                      const isActive = activeScraperId === sc.id;
+                      return (
+                        <div
+                          key={sc.id}
+                          className={`p-3 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                            isActive ? 'border-emerald-500/40 bg-emerald-500/5' : 'border-subtle'
+                          }`}
+                          style={{ background: isActive ? undefined : 'var(--bg-surface-raised)' }}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center space-x-2">
+                              <span className="text-xs font-bold text-text-primary truncate">{sc.name}</span>
+                              {isActive && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                  Active Preference
+                                </span>
+                              )}
+                              {sc.builtin && (
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                                  Official
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[10px] text-text-muted font-mono truncate mt-0.5">{sc.path}</p>
+                          </div>
+
+                          <div className="flex items-center space-x-2 shrink-0">
+                            {!isActive && (
+                              <button
+                                type="button"
+                                onClick={() => handleSelectScraper(sc.id)}
+                                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/10 cursor-pointer"
+                              >
+                                Use This
+                              </button>
+                            )}
+                            {!sc.builtin && (
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteScraper(sc.id)}
+                                className="text-[11px] font-semibold px-2.5 py-1 rounded-lg border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 flex items-center space-x-1 cursor-pointer"
+                              >
+                                <Trash2 size={11} />
+                                <span>Delete</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Install Another GitHub Scraper */}
+                <div className="pt-2 border-t space-y-2" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <label className="text-[10px] font-bold text-text-muted uppercase tracking-wider block">
+                    Install Another Scraper from GitHub
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-[0.8fr_1fr_1.6fr_auto] gap-2">
+                    <input
+                      type="text"
+                      value={newScraperId}
+                      onChange={(e) => setNewScraperId(e.target.value)}
+                      placeholder="Folder ID (e.g. jobspy)"
+                      className="border rounded-xl px-3 py-1.5 text-xs font-mono text-text-primary outline-none"
+                      style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+                    />
+                    <input
+                      type="text"
+                      value={newScraperName}
+                      onChange={(e) => setNewScraperName(e.target.value)}
+                      placeholder="Display Name"
+                      className="border rounded-xl px-3 py-1.5 text-xs text-text-primary outline-none"
+                      style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+                    />
+                    <input
+                      type="text"
+                      value={newScraperRepo}
+                      onChange={(e) => setNewScraperRepo(e.target.value)}
+                      placeholder="https://github.com/owner/repo"
+                      className="border rounded-xl px-3 py-1.5 text-xs font-mono text-text-primary outline-none"
+                      style={{ background: 'var(--bg-input)', borderColor: 'var(--border-subtle)' }}
+                    />
+                    <button
+                      type="button"
+                      disabled={isInstallingScraper || !newScraperId.trim() || !newScraperRepo.trim() || jobspyStatus !== 'running'}
+                      onClick={() => handleInstallScraper(newScraperId.trim(), newScraperName.trim() || newScraperId.trim(), newScraperRepo.trim())}
+                      className="btn-primary text-xs px-3 py-1.5 font-bold cursor-pointer disabled:opacity-50"
+                    >
+                      Install
+                    </button>
+                  </div>
+                </div>
+
+                {scraperMgrMsg && (
+                  <div className={`p-2.5 rounded-xl border text-xs ${scraperMgrMsg.isError ? 'bg-rose-500/10 text-rose-400 border-rose-500/30' : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'}`}>
+                    {scraperMgrMsg.text}
+                  </div>
+                )}
               </div>
 
               {/* Scraper Toggles */}

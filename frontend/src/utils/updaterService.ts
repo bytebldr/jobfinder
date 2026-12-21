@@ -215,10 +215,10 @@ export interface InstalledScraperInfo {
 }
 
 export const DEFAULT_SCRAPER_INFO: InstalledScraperInfo = {
-  version: 'v0.5.0-alpha',
-  sha: 'c6b669233b8066244104360a508befb433c62ef0',
-  shortSha: 'c6b6692',
-  message: 'Fix search filters, experience inference, timestamps, and JobFinder API alignment'
+  version: 'v0.6.0-alpha',
+  sha: '1f232d9c50298a471af95aa42071fd855ec20a30',
+  shortSha: '1f232d9',
+  message: 'docs: add JobFinder companion web app section to README'
 };
 
 export function getInstalledScraperInfo(): InstalledScraperInfo {

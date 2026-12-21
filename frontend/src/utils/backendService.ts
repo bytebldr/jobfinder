@@ -333,3 +333,49 @@ export const fetchNewJobsFeed = (hours = 24, atsType?: string, limit = 50) => {
   if (atsType) params.set('ats_type', atsType);
   return fetchBackendJson<{ query?: string; mode?: string; count: number; jobs: any[] }>(`/search?${params.toString()}`, 6000);
 };
+
+export interface InstalledScraperEntry {
+  id: string;
+  name: string;
+  repo_url: string;
+  path: string;
+  builtin?: boolean;
+  installed?: boolean;
+  files_count?: number;
+  installed_at?: string;
+}
+
+export const fetchScrapersList = () =>
+  fetchBackendJson<{
+    scrapers_dir: string;
+    active_scraper: string;
+    scrapers: InstalledScraperEntry[];
+  }>('/scrapers', 6000);
+
+export const installScraperEngine = (id: string, name: string, repoUrl: string, activate = true) =>
+  postBackendJson<{ status: string; scraper: InstalledScraperEntry; active_scraper: string }>(
+    '/scrapers/install',
+    { id, name, repo_url: repoUrl, activate },
+    35000
+  );
+
+export const selectActiveScraper = (id: string) =>
+  postBackendJson<{ status: string; active_scraper: string; scraper: InstalledScraperEntry }>(
+    '/scrapers/select',
+    { id },
+    6000
+  );
+
+export const deleteInstalledScraper = async (id: string): Promise<BackendResponse<{ status: string; deleted: string; active_scraper: string }>> => {
+  const base = getBackendUrl();
+  try {
+    const res = await fetch(`${base}/scrapers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    if (res.ok) {
+      return { ok: true, status: res.status, data: await res.json() };
+    }
+    const err = await res.json().catch(() => ({}));
+    return { ok: false, status: res.status, error: err.detail || `HTTP ${res.status}` };
+  } catch (err: any) {
+    return { ok: false, error: err.message || 'Delete failed' };
+  }
+};

@@ -32,6 +32,8 @@ interface UIStore {
   enabledAdapters: string[];
   toggleAdapter: (id: string) => void;
   setEnabledAdapters: (ids: string[]) => void;
+  activeScraperId: string;
+  setActiveScraperId: (id: string) => void;
 }
 
 export const applyThemeToDocument = (theme: AppTheme) => {
@@ -91,6 +93,8 @@ export const useUIStore = create<UIStore>()(
           return { enabledAdapters: enabled };
         }),
       setEnabledAdapters: (ids) => set({ enabledAdapters: ids }),
+      activeScraperId: 'jobscrap',
+      setActiveScraperId: (id) => set({ activeScraperId: id }),
     }),
     {
       name: 'job-tracker-ui-store',
@@ -112,6 +116,7 @@ export const useUIStore = create<UIStore>()(
         theme: state.theme,
         defaultReminderDays: state.defaultReminderDays,
         enabledAdapters: state.enabledAdapters,
+        activeScraperId: state.activeScraperId,
       }),
     }
   )
